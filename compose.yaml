@@ -1,0 +1,61 @@
+name: siem-lab
+services:
+  splunk:
+    image: splunk/splunk:9.4.3
+    hostname: splunk
+    environment:
+      SPLUNK_START_ARGS: --accept-license
+      SPLUNK_GENERAL_TERMS: --accept-sgt-current-at-splunk-com
+      SPLUNK_PASSWORD: ${SPLUNK_ADMIN_PASSWORD:?Run scripts/setup.ps1 first}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - splunk-etc:/opt/splunk/etc
+      - splunk-var:/opt/splunk/var
+    mem_limit: 4g
+  chroma:
+    image: chromadb/chroma:1.0.20
+    volumes:
+      - ./data/chroma:/data
+    mem_limit: 1g
+  agent:
+    build: .
+    environment:
+      AGENT_API_KEY: ${AGENT_API_KEY}
+      SPLUNK_READER_PASSWORD: ${SPLUNK_READER_PASSWORD}
+      LLM_MODEL: ${LLM_MODEL:-qwen3:8b}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+      SPLUNK_URL: https://splunk:8089
+      CHROMA_HOST: chroma
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      DATA_DIR: /data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data/agent:/data
+      - ./playbooks:/app/playbooks:ro
+      - ./skills:/app/skills:ro
+    depends_on:
+      - splunk
+      - chroma
+    mem_limit: 2g
+  n8n:
+    image: n8nio/n8n:1.117.3
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      GENERIC_TIMEZONE: UTC
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+    volumes:
+      - ./data/n8n:/home/node/.n8n
+      - ./workflows:/workflows:ro
+    mem_limit: 1g
+volumes:
+  splunk-etc:
+  splunk-var:

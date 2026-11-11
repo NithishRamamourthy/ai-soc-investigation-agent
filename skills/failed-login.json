@@ -1,0 +1,10 @@
+{
+  "id": "failed-login",
+  "version": 1,
+  "description": "Investigate repeated authentication failures followed by a success",
+  "requires_approval": true,
+  "max_tools": 2,
+  "allowed_tools": ["get_user_logins", "get_ip_activity"],
+  "required_tools": ["get_user_logins"],
+  "guidance": "Compare failures and successes for the same user and source IP. Check activity from the source IP across users. Do not treat a successful login as proof of compromise."
+}

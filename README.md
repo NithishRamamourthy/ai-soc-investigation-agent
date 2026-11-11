@@ -1,0 +1,96 @@
+# SIEM Lab — AI-assisted security investigations
+
+A local portfolio MVP: Splunk → Python agent → MCP tools → Ollama + ChromaDB → evidence-backed JSON report. n8n orchestrates alert intake and retrieves completed reports. The initial skill investigates authentication failures followed by success.
+
+## Start on Windows with Docker Desktop
+
+Prerequisites: Docker Desktop and native [Ollama for Windows](https://ollama.com/download). Start Ollama before initializing; the agent reaches it at `http://host.docker.internal:11434`.
+
+```powershell
+pwsh -File scripts/setup.ps1
+pwsh -File scripts/initialize.ps1
+```
+
+Startup downloads several GB (Splunk and n8n images, plus `qwen3:8b` and `nomic-embed-text` models pulled by the host `ollama` CLI). Splunk can take several minutes to initialize. `setup.ps1` generates local credentials in `.env` and starts services; keep that file private. Splunk starts under its vendor license/trial terms. Check Splunk's license UI before using beyond the trial. Initialization creates a dedicated index and read-only search account, ingests 14 synthetic events, embeds playbooks, and imports an inactive n8n workflow. Re-running initialization within the same half-hour reconciles the existing fixture batch; later runs create fresh demonstration data.
+
+All service ports bind to loopback. Reports, Chroma and n8n state are bind-mounted under `D:\SIEM LAB\data` (Ollama models are managed natively on the host). Splunk uses Docker-managed `siem-lab_splunk-etc` and `siem-lab_splunk-var` volumes because Windows bind-mount permissions prevented its first startup. Those volumes and image layers live in Docker Desktop's configured disk location. The unused initial Splunk folders under `data/` contain only failed-startup artifacts.
+
+## Open the lab
+
+- Investigation desk: http://localhost:8080 — enter `AGENT_API_KEY` from `.env` locally in this page.
+- Splunk: http://localhost:8000 — username `admin`, password `SPLUNK_ADMIN_PASSWORD` in `.env`.
+- n8n: http://localhost:5678 — create your local owner account on first visit.
+- API reference: http://localhost:8080/docs — authenticated endpoints require `X-API-Key`.
+
+At the investigation desk: **Connect → Retrieve Splunk alerts → Review → Approve investigation**. Use Refresh cases to check completion. The report, evidence and execution audit appear in the case view; JSON download is available when complete. A failed case can be retried with the approval button.
+
+In n8n, open **SIEM Lab — alert intake and report retrieval**, run it manually, inspect each node's output, then activate its five-minute schedule if desired. Imported `SIEM Lab Agent` header credentials are encrypted by n8n. Reports are returned in workflow execution output; outbound email/ticket delivery is not configured. The snapshot endpoint returns the latest 20 reports: downstream delivery must deduplicate by case ID.
+
+## Architecture
+
+```text
+n8n (manual / schedule)
+  └─ Python FastAPI /api/alerts/collect
+       └─ bounded Splunk detection → pending case in SQLite
+            └─ analyst approves in investigation desk
+                 ├─ ChromaDB retrieval ← embeddings from host Ollama ← playbook chunks
+                 ├─ local LLM chooses skill-allowed tools
+                 ├─ validator binds arguments to approved alert
+                 ├─ MCP client ↔ stdio MCP server ↔ Splunk REST API
+                 └─ local LLM assessment → citation validation → saved JSON report
+```
+
+MCP is a real client/server stdio connection using the Python SDK. The two tools are `get_user_logins` and `get_ip_activity`. The model selects tools, but does not supply SPL or change the approved account, IP or time window. This is a bounded investigation workflow, not an unrestricted autonomous agent.
+
+Ollama is not a Compose service: it runs natively on Windows and the `agent` container calls it at `host.docker.internal:11434` via `extra_hosts: host.docker.internal:host-gateway`. Splunk, Chroma, the agent and n8n remain containers.
+
+### Controls and scope
+
+- One skill: `skills/failed-login.json`, with version, tool allowlist and maximum calls.
+- Approval required before investigation. Approval authorizes read-only collection, never containment.
+- Dedicated Splunk role can search only the `security` index.
+- Fixed SPL templates, input validation, maximum 24-hour window, 200 rows/tool and two tools/run.
+- Model output uses a structured schema; every finding must cite existing supplied event IDs. Citation validation checks existence, not whether a claim is logically supported: analyst review remains necessary.
+- Logs and playbooks are marked untrusted data. No shell tools or account-change APIs are exposed.
+- Local SQLite audit trail records approval, retrieval, validated plan, tool activity and completion. It is not tamper-proof or a compliance-grade audit system.
+- Single-process worker serializes investigations to limit CPU/RAM use. Restarted runs are marked failed for manual retry; there is no durable distributed job queue.
+- Shared local API key identifies the local operator, not individual analysts. Production would require identity-based roles and separate approver permissions.
+- Fixture IPs are documentation ranges, not threat-intelligence indicators. Successful login after failures is suspicious, not proof of compromise.
+- Splunk's self-signed management certificate is accepted only within this local Docker network. Configure trusted TLS for production.
+
+### Storage / reproducibility
+
+Direct Python dependencies and service images are pinned. Transitive Python dependencies are resolved by pip. Ollama is a host install, so its version comes from your installed build and model tags are pulled from the Ollama registry; re-pull to update. Use `docker compose images` to see installed images. Backups must include `data/`, both Splunk Docker volumes, and `.env` separately and securely; model files live in Ollama's host store and can be re-pulled.
+
+## Models and AMD GPU
+
+Default: `qwen3:8b` + `nomic-embed-text`, served by native Windows Ollama on the host rather than a container. The `agent` reaches it at `http://host.docker.internal:11434`, so no model data or model RAM lives inside Docker.
+
+On the RX 9070 XT, native Ollama offloads to the GPU through its Vulkan backend, and the card has ample VRAM for the default 8B quantized model. Verify the offload instead of assuming it:
+
+```powershell
+ollama ps
+```
+
+The `SIZE` column shows how much of the model sits in GPU memory (a `100% GPU` value means full offload). If it reports `100% CPU`, update the AMD driver and Ollama build before claiming acceleration. Container `mem_limit` values total 8 GB (Splunk 4, agent 2, Chroma 1, n8n 1); Ollama's usage sits outside those caps and must fit in the host's remaining RAM/VRAM.
+
+Initialization pulls both models on the host (`ollama pull qwen3:8b`, `ollama pull nomic-embed-text`). Make sure Ollama's listener accepts connections from the Docker bridge and keep any firewall rule narrow to `host.docker.internal`. Changing embedding models uses a different Chroma collection and requires re-ingestion.
+
+## Verification
+
+```powershell
+docker compose exec -T agent pytest -q
+docker compose exec -T agent python tests/e2e.py
+docker compose ps
+```
+
+Tests cover unauthorized requests, approval and rejection enforcement, duplicate handling, SPL injection, time bounds, disallowed tool plans and invented citations. `/health` checks the API process only; authenticated `/api/readiness` checks Splunk access, indexed playbooks and model availability.
+
+## Stop / resume
+
+```powershell
+docker compose stop
+docker compose start
+```
+
+Stopping preserves all bind-mounted data. Logs: `docker compose logs --tail 100 agent` (replace `agent` with a service name). Avoid posting `.env`, credentials, or private event data when sharing diagnostics.
