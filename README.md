@@ -1,6 +1,66 @@
 # SIEM Lab — AI-assisted security investigations
 
-A local portfolio MVP: Splunk → Python agent → MCP tools → Ollama + ChromaDB → evidence-backed JSON report. n8n orchestrates alert intake and retrieves completed reports. The initial skill investigates authentication failures followed by success.
+A local, fully self-hosted lab that shows how an LLM can help a SOC analyst triage a security alert **safely**: it gathers evidence from Splunk, consults internal playbooks, and drafts an evidence-backed incident report, but only after a human approves and never with the power to change anything.
+
+Everything runs on one machine. No log data leaves it: the model is a local Ollama model, not a hosted API.
+
+## What problem this addresses
+
+Triage is repetitive. For each alert an analyst re-runs the same searches, checks the same playbook and writes up the same kind of summary. An LLM can do the legwork, but handing a model unrestricted access to a SIEM is risky: it can write bad queries, invent evidence, or act on instructions hidden in log data.
+
+This project explores the middle ground: **a bounded investigation workflow** where the model reasons over evidence but Python code enforces every rule.
+
+## What it does
+
+For one scenario (repeated failed logins followed by a success, MITRE ATT&CK T1110), end to end:
+
+1. **Detect.** A fixed Splunk search finds users with 5 or more failures followed by a success and opens a case as `pending_approval`.
+2. **Approve.** An analyst reviews the case in the web desk. Nothing runs until they approve, and the approval is logged.
+3. **Retrieve.** The agent finds the most relevant playbook sections using RAG (ChromaDB + embeddings).
+4. **Plan.** The local LLM picks which investigation tools to use from the skill's allowlist. Python validates the choice.
+5. **Collect.** The agent calls read-only Splunk tools over MCP. The user, IP and time window come from the approved alert, never from the model.
+6. **Assess.** The LLM writes a structured assessment: summary, findings, hypotheses, unknowns and recommended actions. Every finding must cite event IDs that actually exist in the collected evidence.
+7. **Report.** A JSON report is saved as `draft_requires_analyst_review` with `containment_executed: false`, and every step is written to an audit log.
+
+With `qwen3:8b` fully offloaded to an AMD RX 9070 XT, a full investigation takes roughly 10 to 20 seconds.
+
+## Key ideas it demonstrates
+
+| Idea | How it is implemented |
+|---|---|
+| **Human-in-the-loop** | Cases start as `pending_approval`; approve and reject are explicit, audited API actions |
+| **Least privilege** | Dedicated Splunk role that can only search one index; MCP tools are read-only; no shell or account-change tools exist |
+| **The model never writes queries** | Fixed, parameterised SPL templates with input validation, a 24-hour window cap and a 200-row cap |
+| **Reusable skills** | `skills/failed-login.json` defines allowed tools, call limits and approval requirements, enforced in code |
+| **Grounded output** | Findings are rejected unless they cite real event IDs from the collected evidence |
+| **Prompt-injection awareness** | Logs and playbooks are treated as untrusted data in the model prompt |
+| **Auditability** | SQLite audit trail records approval, retrieval, the validated plan, tool calls and completion |
+| **Automation** | n8n collects alerts and retrieves reports through authenticated REST endpoints |
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| SIEM | Splunk Enterprise (Docker) |
+| Agent and API | Python, FastAPI, SQLite |
+| Tool interface | Model Context Protocol (MCP) Python SDK, stdio transport |
+| Local LLM | Ollama with `qwen3:8b`, running natively on Windows (GPU) |
+| RAG | ChromaDB with `nomic-embed-text` embeddings |
+| Automation | n8n |
+| Packaging | Docker Compose |
+
+## Honest scope
+
+This is a portfolio-grade demonstration, not a production SOC product.
+
+- **Synthetic data:** the lab seeds 14 explicitly synthetic authentication events. It does not yet use real Windows, Sysmon or network telemetry.
+- **One scenario:** a single skill is implemented, failed logins followed by a success.
+- **Bounded, not autonomous:** the model makes one planning decision and writes one assessment. It does not loop or choose its own searches.
+- **LLM accuracy:** an 8B model can still miscount or mis-summarise. The citation check proves cited events exist, not that every claim or number is correct, so analyst review is required.
+- **No containment:** the system only reads and drafts. It never disables accounts or changes anything.
+- **Single operator:** one shared API key stands in for the analyst. A real deployment needs per-user identity and a separate approver role.
+
+The sections below cover setup, architecture, controls and verification in detail.
 
 ## Start on Windows with Docker Desktop
 
