@@ -1,4 +1,8 @@
-# SIEM Lab — AI-assisted security investigations
+# AI SOC Investigation Agent
+
+[![tests](https://github.com/NithishRamamourthy/ai-soc-investigation-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/NithishRamamourthy/ai-soc-investigation-agent/actions/workflows/tests.yml)
+
+**Human-approved, evidence-grounded alert triage with a local LLM, Splunk and MCP.**
 
 A local, fully self-hosted lab that shows how an LLM can help a SOC analyst triage a security alert **safely**: it gathers evidence from Splunk, consults internal playbooks, and drafts an evidence-backed incident report, but only after a human approves and never with the power to change anything.
 
@@ -12,17 +16,51 @@ This project explores the middle ground: **a bounded investigation workflow** wh
 
 ## What it does
 
-For one scenario (repeated failed logins followed by a success, MITRE ATT&CK T1110), end to end:
+Two scenarios are implemented as skills, each with its own fixed detection:
 
-1. **Detect.** A fixed Splunk search finds users with 5 or more failures followed by a success and opens a case as `pending_approval`.
+| Skill | Detection | MITRE ATT&CK |
+|---|---|---|
+| `failed-login` | Same user and source IP with 5 or more failures before a later success | T1110 Brute Force |
+| `password-spray` | One source IP with failures against 5 or more distinct accounts | T1110.003 Password Spraying |
+
+End to end, for either scenario:
+
+1. **Detect.** Fixed Splunk searches find matching activity and open a case as `pending_approval`, tagged with its skill.
 2. **Approve.** An analyst reviews the case in the web desk. Nothing runs until they approve, and the approval is logged.
-3. **Retrieve.** The agent finds the most relevant playbook sections using RAG (ChromaDB + embeddings).
+3. **Retrieve.** The agent finds the most relevant playbook sections using RAG (ChromaDB + embeddings), with the query taken from the case's skill.
 4. **Plan.** The local LLM picks which investigation tools to use from the skill's allowlist. Python validates the choice.
 5. **Collect.** The agent calls read-only Splunk tools over MCP. The user, IP and time window come from the approved alert, never from the model.
-6. **Assess.** The LLM writes a structured assessment: summary, findings, hypotheses, unknowns and recommended actions. Every finding must cite event IDs that actually exist in the collected evidence.
-7. **Report.** A JSON report is saved as `draft_requires_analyst_review` with `containment_executed: false`, and every step is written to an audit log.
+6. **Count.** Python counts failures, successes and distinct accounts in the evidence and gives the model those figures as facts.
+7. **Assess.** The LLM writes a structured assessment: summary, findings, hypotheses, unknowns and recommended actions. Every finding must cite event IDs that actually exist in the collected evidence, and a finding whose counts contradict the computed facts is removed from the report.
+8. **Report.** A JSON report is saved as `draft_requires_analyst_review` with `containment_executed: false`, and every step is written to an audit log.
 
 With `qwen3:8b` fully offloaded to an AMD RX 9070 XT, a full investigation takes roughly 10 to 20 seconds.
+
+## See it working
+
+<!-- TODO(screenshot): add docs/investigation-desk.png showing a completed failed-login case
+     (assessment, findings with event IDs, and the audit trail), then uncomment the next line. -->
+<!-- ![Investigation desk showing a completed case](docs/investigation-desk.png) -->
+
+[`examples/sample-report.json`](examples/sample-report.json) is a complete report in the exact shape the agent saves, for the lab's synthetic brute-force fixture. Its evidence, computed counts and skill come from the real code, and a test checks it against the same validators a live report must pass. The assessment wording is illustrative rather than captured model output. An excerpt:
+
+```json
+{
+  "status": "draft_requires_analyst_review",
+  "alert": {"skill": "failed-login", "user": "alex", "src_ip": "203.0.113.42", "start": 1797562440, "end": 1797566041},
+  "assessment": {
+    "summary": "alex had 8 failed logins from 203.0.113.42 within four minutes, followed by 1 successful login from the same source. This matches the brute-force review pattern but does not prove compromise.",
+    "findings": [
+      {"statement": "alex had 8 failed logins from 203.0.113.42 between 03:50:00 and 03:53:30 UTC.",
+       "event_ids": ["fixture-v2-1797565800-attack-0", "...", "fixture-v2-1797565800-attack-7"]}
+    ],
+    "unknowns": ["Whether MFA was required for the successful login.", "..."]
+  },
+  "computed_facts": {"computed_by": "python", "failures": 8, "successes": 1, "distinct_users": 1, "...": "..."},
+  "count_checks": {"rejected_findings": [], "summary_flags": []},
+  "containment_executed": false
+}
+```
 
 ## Key ideas it demonstrates
 
@@ -31,9 +69,10 @@ With `qwen3:8b` fully offloaded to an AMD RX 9070 XT, a full investigation takes
 | **Human-in-the-loop** | Cases start as `pending_approval`; approve and reject are explicit, audited API actions |
 | **Least privilege** | Dedicated Splunk role that can only search one index; MCP tools are read-only; no shell or account-change tools exist |
 | **The model never writes queries** | Fixed, parameterised SPL templates with input validation, a 24-hour window cap and a 200-row cap |
-| **Reusable skills** | `skills/failed-login.json` defines allowed tools, call limits and approval requirements, enforced in code |
+| **Reusable skills** | Each file in `skills/` defines its detection, retrieval query, allowed tools, call limits and approval requirement. Skills can narrow the code allowlist, never widen it |
 | **Grounded output** | Findings are rejected unless they cite real event IDs from the collected evidence |
-| **Prompt-injection awareness** | Logs and playbooks are treated as untrusted data in the model prompt |
+| **Counts checked in code** | Python counts failures, successes and accounts; findings whose numbers contradict those counts are removed and recorded in `count_checks` |
+| **Prompt-injection resistance** | Logs and playbooks are untrusted data in the prompt, and a test plants instructions in a log field to show the allowlist, argument binding, citation and count checks still hold |
 | **Auditability** | SQLite audit trail records approval, retrieval, the validated plan, tool calls and completion |
 | **Automation** | n8n collects alerts and retrieves reports through authenticated REST endpoints |
 
@@ -47,16 +86,17 @@ With `qwen3:8b` fully offloaded to an AMD RX 9070 XT, a full investigation takes
 | Local LLM | Ollama with `qwen3:8b`, running natively on Windows (GPU) |
 | RAG | ChromaDB with `nomic-embed-text` embeddings |
 | Automation | n8n |
-| Packaging | Docker Compose |
+| Packaging | Docker Compose, non-root runtime image |
+| CI | GitHub Actions running pytest on every push and pull request |
 
 ## Honest scope
 
 This is a portfolio-grade demonstration, not a production SOC product.
 
-- **Synthetic data:** the lab seeds 14 explicitly synthetic authentication events. It does not yet use real Windows, Sysmon or network telemetry.
-- **One scenario:** a single skill is implemented, failed logins followed by a success.
+- **Synthetic data:** the lab seeds 20 explicitly synthetic authentication events. It does not yet use real Windows, Sysmon or network telemetry.
+- **Two scenarios:** failed logins followed by a success, and password spraying. Both use the same two read-only tools.
 - **Bounded, not autonomous:** the model makes one planning decision and writes one assessment. It does not loop or choose its own searches.
-- **LLM accuracy:** an 8B model can still miscount or mis-summarise. The citation check proves cited events exist, not that every claim or number is correct, so analyst review is required.
+- **LLM accuracy:** an 8B model can still mis-summarise. The citation check proves cited events exist, and the count check catches wrong numbers of failures, successes and accounts, but neither proves every claim is correct, so analyst review is required.
 - **No containment:** the system only reads and drafts. It never disables accounts or changes anything.
 - **Single operator:** one shared API key stands in for the analyst. A real deployment needs per-user identity and a separate approver role.
 
@@ -71,9 +111,9 @@ pwsh -File scripts/setup.ps1
 pwsh -File scripts/initialize.ps1
 ```
 
-Startup downloads several GB (Splunk and n8n images, plus `qwen3:8b` and `nomic-embed-text` models pulled by the host `ollama` CLI). Splunk can take several minutes to initialize. `setup.ps1` generates local credentials in `.env` and starts services; keep that file private. Splunk starts under its vendor license/trial terms. Check Splunk's license UI before using beyond the trial. Initialization creates a dedicated index and read-only search account, ingests 14 synthetic events, embeds playbooks, and imports an inactive n8n workflow. Re-running initialization within the same half-hour reconciles the existing fixture batch; later runs create fresh demonstration data.
+Startup downloads several GB (Splunk and n8n images, plus `qwen3:8b` and `nomic-embed-text` models pulled by the host `ollama` CLI). Splunk can take several minutes to initialize. `setup.ps1` generates local credentials in `.env` and starts services; keep that file private. Splunk starts under its vendor license/trial terms. Check Splunk's license UI before using beyond the trial. Initialization creates a dedicated index and read-only search account, ingests 20 synthetic events, embeds playbooks, and imports an inactive n8n workflow. Re-running initialization within the same half-hour reconciles the existing fixture batch; later runs create fresh demonstration data.
 
-All service ports bind to loopback. Reports, Chroma and n8n state are bind-mounted under `D:\SIEM LAB\data` (Ollama models are managed natively on the host). Splunk uses Docker-managed `siem-lab_splunk-etc` and `siem-lab_splunk-var` volumes because Windows bind-mount permissions prevented its first startup. Those volumes and image layers live in Docker Desktop's configured disk location. The unused initial Splunk folders under `data/` contain only failed-startup artifacts.
+All service ports bind to loopback. Reports, Chroma and n8n state are bind-mounted under `./data` in the repository folder (Ollama models are managed natively on the host). The agent container runs as an unprivileged user (UID 10001); Docker Desktop on Windows lets it write to `./data/agent`, but on a Linux host run `sudo chown -R 10001 data/agent` first. The Compose project keeps its original name, `siem-lab`, so existing Splunk volumes keep working. Splunk uses Docker-managed `siem-lab_splunk-etc` and `siem-lab_splunk-var` volumes because Windows bind-mount permissions prevented its first startup. Those volumes and image layers live in Docker Desktop's configured disk location. The unused initial Splunk folders under `data/` contain only failed-startup artifacts.
 
 ## Open the lab
 
@@ -100,17 +140,18 @@ n8n (manual / schedule)
                  └─ local LLM assessment → citation validation → saved JSON report
 ```
 
-MCP is a real client/server stdio connection using the Python SDK. The two tools are `get_user_logins` and `get_ip_activity`. The model selects tools, but does not supply SPL or change the approved account, IP or time window. This is a bounded investigation workflow, not an unrestricted autonomous agent.
+MCP is a real client/server stdio connection using the Python SDK. The two tools are `get_user_logins` and `get_ip_activity`; which alert field feeds each tool is fixed in `app/skills.py`, so a password-spray case without a user can only use `get_ip_activity`. The model selects tools, but does not supply SPL or change the approved account, IP or time window. This is a bounded investigation workflow, not an unrestricted autonomous agent.
 
 Ollama is not a Compose service: it runs natively on Windows and the `agent` container calls it at `host.docker.internal:11434` via `extra_hosts: host.docker.internal:host-gateway`. Splunk, Chroma, the agent and n8n remain containers.
 
 ### Controls and scope
 
-- One skill: `skills/failed-login.json`, with version, tool allowlist and maximum calls.
+- Two skills: `skills/failed-login.json` and `skills/password-spray.json`, each with version, detection, retrieval query, tool allowlist and maximum calls. Skill files are validated on load and cannot add tools or drop the approval requirement.
 - Approval required before investigation. Approval authorizes read-only collection, never containment.
 - Dedicated Splunk role can search only the `security` index.
 - Fixed SPL templates, input validation, maximum 24-hour window, 200 rows/tool and two tools/run.
 - Model output uses a structured schema; every finding must cite existing supplied event IDs. Citation validation checks existence, not whether a claim is logically supported: analyst review remains necessary.
+- Counts of failures, successes and distinct accounts are computed in Python and supplied as facts. Findings that state a different count are removed into `count_checks.rejected_findings`, and a summary that does is flagged, with a note in `limitations`.
 - Logs and playbooks are marked untrusted data. No shell tools or account-change APIs are exposed.
 - Local SQLite audit trail records approval, retrieval, validated plan, tool activity and completion. It is not tamper-proof or a compliance-grade audit system.
 - Single-process worker serializes investigations to limit CPU/RAM use. Restarted runs are marked failed for manual retry; there is no durable distributed job queue.
@@ -139,12 +180,14 @@ Initialization pulls both models on the host (`ollama pull qwen3:8b`, `ollama pu
 ## Verification
 
 ```powershell
-docker compose exec -T agent pytest -q
-docker compose exec -T agent python tests/e2e.py
+docker compose run --rm tests
+docker compose run --rm tests python tests/e2e.py
 docker compose ps
 ```
 
-Tests cover unauthorized requests, approval and rejection enforcement, duplicate handling, SPL injection, time bounds, disallowed tool plans and invented citations. `/health` checks the API process only; authenticated `/api/readiness` checks Splunk access, indexed playbooks and model availability.
+The `tests` service builds a separate image stage with pytest and the test suite, so the runtime agent image ships neither. Without Docker, `pip install -r requirements-dev.txt` then `pytest -q` runs the same suite; Splunk, Ollama and Chroma are mocked or in-process, which is how GitHub Actions runs it. `tests/e2e.py` needs the running lab.
+
+Tests cover unauthorized requests, approval and rejection enforcement, duplicate handling, SPL injection, time bounds, disallowed tool plans, skill files that try to widen controls, invented citations, miscounted findings, a full password-spray run, and a log event carrying injected instructions. `/health` checks the API process only; authenticated `/api/readiness` checks Splunk access, indexed playbooks and model availability.
 
 ## Stop / resume
 
