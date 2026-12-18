@@ -1,12 +1,12 @@
 {
   "id": "siemLabAlertIntake",
-  "name": "SIEM Lab — alert intake and report retrieval",
+  "name": "AI SOC Agent — alert intake and report retrieval",
   "active": false,
   "nodes": [
     {"id":"manual","name":"Run manually","type":"n8n-nodes-base.manualTrigger","typeVersion":1,"position":[0,0],"parameters":{}},
     {"id":"schedule","name":"Every five minutes","type":"n8n-nodes-base.scheduleTrigger","typeVersion":1.2,"position":[0,200],"parameters":{"rule":{"interval":[{"field":"minutes","minutesInterval":5}]}}},
-    {"id":"collect","name":"Collect Splunk alerts","type":"n8n-nodes-base.httpRequest","typeVersion":4.2,"position":[260,0],"parameters":{"method":"POST","url":"http://agent:8080/api/alerts/collect","authentication":"genericCredentialType","genericAuthType":"httpHeaderAuth","options":{"timeout":120000}},"credentials":{"httpHeaderAuth":{"id":"siemLabAgentKey","name":"SIEM Lab Agent"}}},
-    {"id":"reports","name":"Retrieve completed reports","type":"n8n-nodes-base.httpRequest","typeVersion":4.2,"position":[520,0],"parameters":{"url":"http://agent:8080/api/reports","authentication":"genericCredentialType","genericAuthType":"httpHeaderAuth","options":{"timeout":30000}},"credentials":{"httpHeaderAuth":{"id":"siemLabAgentKey","name":"SIEM Lab Agent"}}}
+    {"id":"collect","name":"Collect Splunk alerts","type":"n8n-nodes-base.httpRequest","typeVersion":4.2,"position":[260,0],"parameters":{"method":"POST","url":"http://agent:8080/api/alerts/collect","authentication":"genericCredentialType","genericAuthType":"httpHeaderAuth","options":{"timeout":120000}},"credentials":{"httpHeaderAuth":{"id":"siemLabAgentKey","name":"AI SOC Agent API key"}}},
+    {"id":"reports","name":"Retrieve completed reports","type":"n8n-nodes-base.httpRequest","typeVersion":4.2,"position":[520,0],"parameters":{"url":"http://agent:8080/api/reports","authentication":"genericCredentialType","genericAuthType":"httpHeaderAuth","options":{"timeout":30000}},"credentials":{"httpHeaderAuth":{"id":"siemLabAgentKey","name":"AI SOC Agent API key"}}}
   ],
   "connections": {
     "Run manually":{"main":[[{"node":"Collect Splunk alerts","type":"main","index":0}]]},

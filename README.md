@@ -126,7 +126,19 @@ pwsh -File scripts/initialize.ps1
 
 Startup downloads several GB (Splunk and n8n images, plus `qwen3:8b` and `nomic-embed-text` models pulled by the host `ollama` CLI). Splunk can take several minutes to initialize. `setup.ps1` generates local credentials in `.env` and starts services; keep that file private. Splunk starts under its vendor license/trial terms. Check Splunk's license UI before using beyond the trial. Initialization creates a dedicated index and read-only search account, ingests 20 synthetic events, embeds playbooks, and imports an inactive n8n workflow. Re-running initialization within the same half-hour reconciles the existing fixture batch; later runs create fresh demonstration data.
 
-All service ports bind to loopback. Reports, Chroma and n8n state are bind-mounted under `./data` in the repository folder (Ollama models are managed natively on the host). The agent container runs as an unprivileged user (UID 10001); Docker Desktop on Windows lets it write to `./data/agent`, but on a Linux host run `sudo chown -R 10001 data/agent` first. The Compose project keeps its original name, `siem-lab`, so existing Splunk volumes keep working. Splunk uses Docker-managed `siem-lab_splunk-etc` and `siem-lab_splunk-var` volumes because Windows bind-mount permissions prevented its first startup. Those volumes and image layers live in Docker Desktop's configured disk location. The unused initial Splunk folders under `data/` contain only failed-startup artifacts.
+All service ports bind to loopback. Reports, Chroma and n8n state are bind-mounted under `./data` in the repository folder (Ollama models are managed natively on the host). The agent container runs as an unprivileged user (UID 10001); Docker Desktop on Windows lets it write to `./data/agent`, but on a Linux host run `sudo chown -R 10001 data/agent` first. The Compose project is named `ai-soc-agent`. Splunk uses Docker-managed volumes because Windows bind-mount permissions prevented its first startup; `compose.yaml` pins them to their original names, `siem-lab_splunk-etc` and `siem-lab_splunk-var`, so data from before the project was renamed stays in place. Those volumes and image layers live in Docker Desktop's configured disk location. The unused initial Splunk folders under `data/` contain only failed-startup artifacts.
+
+### Updating a lab set up before the rename
+
+The lab was first called SIEM Lab. If yours was set up under that name, pull the latest code and run, from the repository folder:
+
+```powershell
+docker compose -p siem-lab down          # stops the old containers; keeps Splunk volumes and ./data (no -v)
+docker compose up -d --build             # starts them under the ai-soc-agent project
+pwsh -File scripts/import-workflow.ps1   # renames the n8n workflow and credential in place
+```
+
+Docker may warn that the Splunk volumes were created for project `siem-lab`; that is expected, and they are reused. If you had activated the n8n workflow's schedule, check it is still on after the import.
 
 ## Open the lab
 
@@ -137,7 +149,7 @@ All service ports bind to loopback. Reports, Chroma and n8n state are bind-mount
 
 At the investigation desk: **Connect → Retrieve Splunk alerts → Review → Approve investigation**. Use Refresh cases to check completion. The report, evidence and execution audit appear in the case view; JSON download is available when complete. A failed case can be retried with the approval button.
 
-In n8n, open **SIEM Lab — alert intake and report retrieval**, run it manually, inspect each node's output, then activate its five-minute schedule if desired. Imported `SIEM Lab Agent` header credentials are encrypted by n8n. Reports are returned in workflow execution output; outbound email/ticket delivery is not configured. The snapshot endpoint returns the latest 20 reports: downstream delivery must deduplicate by case ID.
+In n8n, open **AI SOC Agent — alert intake and report retrieval**, run it manually, inspect each node's output, then activate its five-minute schedule if desired. Imported `AI SOC Agent API key` header credentials are encrypted by n8n. Reports are returned in workflow execution output; outbound email/ticket delivery is not configured. The snapshot endpoint returns the latest 20 reports: downstream delivery must deduplicate by case ID.
 
 ## Architecture
 
