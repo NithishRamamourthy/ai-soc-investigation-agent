@@ -67,6 +67,13 @@ def fixture_events(now):
                     'event_id': f'{batch}-{kind}-{i}', 'user': user, 'src_ip': src_ip,
                     'action': 'failure' if kind == 'attack' and i < 8 else 'success',
                     'synthetic': True}})
+    # One failure per account from a single source: the password-spray scenario.
+    for i, user in enumerate(['jordan', 'priya', 'lee', 'morgan', 'casey', 'taylor']):
+        events.append({
+            'time': epoch + 300 + i * 20, 'host': 'lab-workstation', 'index': 'security',
+            'sourcetype': 'siem:auth', 'event': {
+                'event_id': f'{batch}-spray-{i}', 'user': user, 'src_ip': '198.51.100.7',
+                'action': 'failure', 'synthetic': True}})
     return events
 
 

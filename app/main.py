@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
-from app import store, splunk, engine
+from app import store, splunk, engine, skills
 
 
 @asynccontextmanager
@@ -20,7 +20,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title='SIEM Lab — Investigation Agent', lifespan=lifespan)
+app = FastAPI(title='AI SOC Investigation Agent', lifespan=lifespan)
 
 
 def authorized(x_api_key: str = Header(default='')):
@@ -30,14 +30,23 @@ def authorized(x_api_key: str = Header(default='')):
 
 
 class Alert(BaseModel):
-    user: str
+    skill: str = 'failed-login'
+    user: str | None = None
     src_ip: str
     start: int = Field(gt=0)
     end: int = Field(gt=0)
+
+    @field_validator('skill')
+    @classmethod
+    def known_skill(cls, value):
+        if value not in skills.available():
+            raise ValueError('Unknown skill')
+        return value
+
     @field_validator('user')
     @classmethod
     def valid_user(cls, value):
-        return splunk.identity(value)
+        return None if value is None else splunk.identity(value)
 
     @field_validator('src_ip')
     @classmethod
@@ -48,6 +57,8 @@ class Alert(BaseModel):
     def window(self):
         if self.start >= self.end or self.end - self.start > 86400:
             raise ValueError('Window must be between 1 second and 24 hours')
+        if self.skill == 'failed-login' and self.user is None:
+            raise ValueError('failed-login alerts need a user')
         return self
 
 
@@ -106,19 +117,21 @@ def get_alerts():
     end = int(time.time()) // 60 * 60
     start = end - 3600
     try:
-        rows = splunk.alerts(start, end)
+        detections = [('failed-login', 'last_success', True, splunk.alerts(start, end)),
+                      ('password-spray', 'last_failure', False, splunk.spray_alerts(start, end))]
     except Exception:
         raise HTTPException(503, 'Splunk alert retrieval unavailable')
     # Use event time to make each detection stable across polling windows.
     valid = []
     skipped = 0
-    for row in rows:
-        try:
-            success = int(float(row['last_success']))
-            valid.append(Alert(user=row['user'], src_ip=row['src_ip'],
-                               start=success - 3600, end=success + 1).model_dump())
-        except (KeyError, TypeError, ValueError, OverflowError):
-            skipped += 1
+    for skill, anchor, per_user, rows in detections:
+        for row in rows:
+            try:
+                seen = int(float(row[anchor]))
+                valid.append(Alert(skill=skill, user=row['user'] if per_user else None, src_ip=row['src_ip'],
+                                   start=seen - 3600, end=seen + 1).model_dump())
+            except (KeyError, TypeError, ValueError, OverflowError):
+                skipped += 1
     if skipped:
         store.audit(None, 'invalid_alert_rows_skipped', {'count': skipped})
     return valid

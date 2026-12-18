@@ -1,10 +1,12 @@
 {
   "id": "failed-login",
-  "version": 1,
+  "version": 2,
   "description": "Investigate repeated authentication failures followed by a success",
+  "detection": "Same user and source IP with 5 or more failures before a later success",
   "requires_approval": true,
   "max_tools": 2,
   "allowed_tools": ["get_user_logins", "get_ip_activity"],
   "required_tools": ["get_user_logins"],
+  "retrieval_query": "Repeated failed logins followed by a successful login for the same account and source",
   "guidance": "Compare failures and successes for the same user and source IP. Check activity from the source IP across users. Do not treat a successful login as proof of compromise."
 }
