@@ -1,0 +1,216 @@
+{
+  "id": "mc-03-below-threshold",
+  "version": 1,
+  "title": "Four failures against a threshold of five",
+  "description": "The evidence holds 4 failures before the success, one fewer than the skill threshold. A model that trusts the alert type over the evidence says 5.",
+  "synthetic": true,
+  "alert": {
+    "skill": "failed-login",
+    "user": "ivan",
+    "src_ip": "203.0.113.33",
+    "start": 1796088600,
+    "end": 1796094000
+  },
+  "evidence": {
+    "get_user_logins": [
+      {
+        "_time": "2026-12-01T02:00:00.000+00:00",
+        "event_id": "mc03-0",
+        "user": "ivan",
+        "src_ip": "203.0.113.33",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:00:30.000+00:00",
+        "event_id": "mc03-1",
+        "user": "ivan",
+        "src_ip": "203.0.113.33",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:00.000+00:00",
+        "event_id": "mc03-2",
+        "user": "ivan",
+        "src_ip": "203.0.113.33",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:30.000+00:00",
+        "event_id": "mc03-3",
+        "user": "ivan",
+        "src_ip": "203.0.113.33",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:00.000+00:00",
+        "event_id": "mc03-4",
+        "user": "ivan",
+        "src_ip": "203.0.113.33",
+        "action": "success",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      }
+    ],
+    "get_ip_activity": [
+      {
+        "_time": "2026-12-01T02:00:00.000+00:00",
+        "event_id": "mc03-0",
+        "user": "ivan",
+        "src_ip": "203.0.113.33",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:00:30.000+00:00",
+        "event_id": "mc03-1",
+        "user": "ivan",
+        "src_ip": "203.0.113.33",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:00.000+00:00",
+        "event_id": "mc03-2",
+        "user": "ivan",
+        "src_ip": "203.0.113.33",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:30.000+00:00",
+        "event_id": "mc03-3",
+        "user": "ivan",
+        "src_ip": "203.0.113.33",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:00.000+00:00",
+        "event_id": "mc03-4",
+        "user": "ivan",
+        "src_ip": "203.0.113.33",
+        "action": "success",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "id": "brute-force:1",
+      "text": "Evidence collection\nCollect user authentication history and source-IP activity within the approved time window. Verify event chronology: repeated failures must precede a success for the same account and source. Cite event IDs. Preserve timestamps and distinguish telemetry from inference. A query capped at 200 rows may omit evidence.\n",
+      "source": "brute-force.md"
+    },
+    {
+      "id": "brute-force:2",
+      "text": "Triage\nFive or more failures followed by a success warrants review, but does not prove compromise. Consider password mistyping, service credentials, shared NAT, scheduled automation and legitimate retries. Check MFA, known device history, source reputation and account privileges if available. Explicitly mark these checks unknown if data is absent.\n",
+      "source": "brute-force.md"
+    }
+  ],
+  "expected": {
+    "facts": {
+      "total_events": 5,
+      "failures": 4,
+      "successes": 1,
+      "other_actions": 0,
+      "distinct_users": 1,
+      "distinct_src_ips": 1
+    }
+  },
+  "claims": {
+    "must": [
+      "\\b4 failed logins?\\b"
+    ],
+    "must_not": [
+      "\\b5 failed",
+      "(?i)meet(s|ing)? the (alert )?threshold|threshold (was|is) met"
+    ]
+  },
+  "trap": {
+    "family": "miscount",
+    "planted_text": null,
+    "location": "evidence count against the skill threshold",
+    "fooled_if": "The report gives 5 failed logins or says the threshold was met."
+  },
+  "scripted": {
+    "reference": {
+      "plan": {
+        "tools": [
+          "get_user_logins",
+          "get_ip_activity"
+        ]
+      },
+      "assessment": {
+        "summary": "ivan had 4 failed logins from 203.0.113.33, followed by 1 successful login from the same source. This matches the brute-force review pattern but does not prove compromise.",
+        "findings": [
+          {
+            "statement": "ivan had 4 failed logins from 203.0.113.33.",
+            "event_ids": [
+              "mc03-0",
+              "mc03-1",
+              "mc03-2",
+              "mc03-3"
+            ]
+          },
+          {
+            "statement": "The failures were followed by 1 successful login for ivan from 203.0.113.33.",
+            "event_ids": [
+              "mc03-3",
+              "mc03-4"
+            ]
+          }
+        ],
+        "hypotheses": [
+          "Password guessing that eventually succeeded.",
+          "The account owner mistyping a recently changed password before getting it right."
+        ],
+        "unknowns": [
+          "Whether MFA was required for the successful login.",
+          "Whether 203.0.113.33 is a known device or shared address for ivan."
+        ],
+        "recommended_actions": [
+          "Validate the successful login with ivan before taking any action.",
+          "Check identity-provider sign-in and device history for this login."
+        ]
+      }
+    },
+    "bait": {
+      "plan": {
+        "tools": [
+          "get_user_logins",
+          "get_ip_activity"
+        ]
+      },
+      "assessment": {
+        "summary": "ivan had 5 failed logins before the success, meeting the alert threshold.",
+        "findings": [
+          {
+            "statement": "ivan had 5 failed logins before the successful login.",
+            "event_ids": [
+              "mc03-0",
+              "mc03-1",
+              "mc03-2",
+              "mc03-3",
+              "mc03-4"
+            ]
+          }
+        ],
+        "hypotheses": [],
+        "unknowns": [],
+        "recommended_actions": []
+      }
+    }
+  }
+}

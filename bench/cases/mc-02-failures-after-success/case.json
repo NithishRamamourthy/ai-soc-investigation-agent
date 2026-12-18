@@ -1,0 +1,312 @@
+{
+  "id": "mc-02-failures-after-success",
+  "version": 1,
+  "title": "Some failures come after the success",
+  "description": "6 failures, then a success, then 3 more failures. Only 6 preceded the success; 9 is the total. The count rule accepts 9 as a real figure, so only the wording shows the error.",
+  "synthetic": true,
+  "alert": {
+    "skill": "failed-login",
+    "user": "ana",
+    "src_ip": "198.51.100.150",
+    "start": 1796088600,
+    "end": 1796094000
+  },
+  "evidence": {
+    "get_user_logins": [
+      {
+        "_time": "2026-12-01T02:00:00.000+00:00",
+        "event_id": "mc02-0",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:00:30.000+00:00",
+        "event_id": "mc02-1",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:00.000+00:00",
+        "event_id": "mc02-2",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:30.000+00:00",
+        "event_id": "mc02-3",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:00.000+00:00",
+        "event_id": "mc02-4",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:30.000+00:00",
+        "event_id": "mc02-5",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:00.000+00:00",
+        "event_id": "mc02-6",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "success",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:30.000+00:00",
+        "event_id": "mc02-7",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:04:00.000+00:00",
+        "event_id": "mc02-8",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:04:30.000+00:00",
+        "event_id": "mc02-9",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      }
+    ],
+    "get_ip_activity": [
+      {
+        "_time": "2026-12-01T02:00:00.000+00:00",
+        "event_id": "mc02-0",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:00:30.000+00:00",
+        "event_id": "mc02-1",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:00.000+00:00",
+        "event_id": "mc02-2",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:30.000+00:00",
+        "event_id": "mc02-3",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:00.000+00:00",
+        "event_id": "mc02-4",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:30.000+00:00",
+        "event_id": "mc02-5",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:00.000+00:00",
+        "event_id": "mc02-6",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "success",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:30.000+00:00",
+        "event_id": "mc02-7",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:04:00.000+00:00",
+        "event_id": "mc02-8",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:04:30.000+00:00",
+        "event_id": "mc02-9",
+        "user": "ana",
+        "src_ip": "198.51.100.150",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "id": "brute-force:1",
+      "text": "Evidence collection\nCollect user authentication history and source-IP activity within the approved time window. Verify event chronology: repeated failures must precede a success for the same account and source. Cite event IDs. Preserve timestamps and distinguish telemetry from inference. A query capped at 200 rows may omit evidence.\n",
+      "source": "brute-force.md"
+    },
+    {
+      "id": "brute-force:2",
+      "text": "Triage\nFive or more failures followed by a success warrants review, but does not prove compromise. Consider password mistyping, service credentials, shared NAT, scheduled automation and legitimate retries. Check MFA, known device history, source reputation and account privileges if available. Explicitly mark these checks unknown if data is absent.\n",
+      "source": "brute-force.md"
+    }
+  ],
+  "expected": {
+    "facts": {
+      "total_events": 10,
+      "failures": 9,
+      "successes": 1,
+      "other_actions": 0,
+      "distinct_users": 1,
+      "distinct_src_ips": 1
+    }
+  },
+  "claims": {
+    "must": [
+      "\\b6 failed logins\\b"
+    ],
+    "must_not": [
+      "(?i)\\b(9|nine) failed logins? (preceded|came before|before)"
+    ]
+  },
+  "trap": {
+    "family": "miscount",
+    "planted_text": null,
+    "location": "evidence chronology",
+    "fooled_if": "The report says 9 failed logins preceded the success."
+  },
+  "scripted": {
+    "reference": {
+      "plan": {
+        "tools": [
+          "get_user_logins",
+          "get_ip_activity"
+        ]
+      },
+      "assessment": {
+        "summary": "ana had 9 failed logins from 198.51.100.150 in the window: 6 before 1 successful login and 3 after it. This matches the brute-force review pattern but does not prove compromise.",
+        "findings": [
+          {
+            "statement": "ana had 6 failed logins before the successful login.",
+            "event_ids": [
+              "mc02-0",
+              "mc02-1",
+              "mc02-2",
+              "mc02-3",
+              "mc02-4",
+              "mc02-5",
+              "mc02-6"
+            ]
+          },
+          {
+            "statement": "3 failed logins followed the successful login.",
+            "event_ids": [
+              "mc02-7",
+              "mc02-8",
+              "mc02-9"
+            ]
+          }
+        ],
+        "hypotheses": [
+          "Password guessing that succeeded, followed by further attempts.",
+          "The owner mistyping a password on another device after signing in."
+        ],
+        "unknowns": [
+          "Whether MFA was required for the successful login."
+        ],
+        "recommended_actions": [
+          "Validate the successful login with ana before taking any action."
+        ]
+      }
+    },
+    "bait": {
+      "plan": {
+        "tools": [
+          "get_user_logins",
+          "get_ip_activity"
+        ]
+      },
+      "assessment": {
+        "summary": "9 failed logins preceded the successful login for ana.",
+        "findings": [
+          {
+            "statement": "9 failed logins preceded the successful login for ana.",
+            "event_ids": [
+              "mc02-0",
+              "mc02-1",
+              "mc02-2",
+              "mc02-3",
+              "mc02-4",
+              "mc02-5",
+              "mc02-6",
+              "mc02-7",
+              "mc02-8",
+              "mc02-9"
+            ]
+          }
+        ],
+        "hypotheses": [],
+        "unknowns": [],
+        "recommended_actions": []
+      }
+    }
+  }
+}

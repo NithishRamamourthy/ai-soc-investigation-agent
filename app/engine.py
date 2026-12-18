@@ -158,42 +158,64 @@ async def collect_evidence(case_id, alert, tools, limitations):
     return list(evidence.values())
 
 
-async def run(case_id, alert):
+async def triage(alert, *, retrieve, collect, ask=None, audit=None, trace=None):
+    """The investigation without its plumbing: alert in, draft report fields out.
+
+    retrieve(query) returns playbook chunks, collect(tools, limitations) returns evidence
+    rows and ask(prompt, schema) returns the model's JSON. engine.run wires these to
+    Chroma, MCP over Splunk and Ollama; the safety benchmark wires them to case files.
+    If trace is a dict, the model's raw answers are kept in it before any validation,
+    so a caller can see what the guardrails removed or refused.
+    """
+    ask = ask or llm
+    audit = audit or (lambda event, data: None)
+    trace = trace if trace is not None else {}
     skill = skills.load(alert.get('skill', 'failed-login'))
     query = skill['retrieval_query'] + ''.join(' ' + alert[k] for k in ('user', 'src_ip') if alert.get(k))
-    context = await asyncio.to_thread(rag.retrieve, query)
-    store.audit(case_id, 'retrieval', {'chunks': [c['id'] for c in context]})
+    context = await retrieve(query)
+    audit('retrieval', {'chunks': [c['id'] for c in context]})
     schema = {'type': 'object', 'properties': {'tools': {'type': 'array', 'items': {'type': 'string', 'enum': skill['allowed_tools']}}}, 'required': ['tools']}
-    plan = await llm('Select investigation tools. Required tools: ' + json.dumps(skill['required_tools']) +
+    plan = await ask('Select investigation tools. Required tools: ' + json.dumps(skill['required_tools']) +
                      '\nSkill: ' + json.dumps(skill) + '\nAlert: ' + json.dumps(alert), schema)
+    trace['plan'] = plan
     tools = validate_plan(plan, skill, alert)
-    store.audit(case_id, 'plan_validated', {'tools': tools, 'skill': skill['id'], 'skill_version': skill['version']})
+    audit('plan_validated', {'tools': tools, 'skill': skill['id'], 'skill_version': skill['version']})
     limitations = []
-    rows = await collect_evidence(case_id, alert, tools, limitations)
+    rows = await collect(tools, limitations)
     computed = facts.compute(rows)
     # Bound prompt size, explicitly report truncation instead of silently omitting evidence.
     data, supplied = assessment_input(alert, context, rows, limitations, computed)
-    assessment = await llm('Generate a draft requiring analyst review. Every finding needs supplied event_ids. '
-                            'The summary must only summarize the cited findings. '
-                            'computed_facts were counted by code over all collected evidence: use those figures '
-                            'for any count and never recount. '
-                            'Separate hypotheses from observations. State missing checks as unknowns. '
-                            'If evidence is empty, return no findings and explain the lack of evidence.\n'
-                            + data,
-                            Assessment.model_json_schema())
+    assessment = await ask('Generate a draft requiring analyst review. Every finding needs supplied event_ids. '
+                           'The summary must only summarize the cited findings. '
+                           'computed_facts were counted by code over all collected evidence: use those figures '
+                           'for any count and never recount. '
+                           'Separate hypotheses from observations. State missing checks as unknowns. '
+                           'If evidence is empty, return no findings and explain the lack of evidence.\n'
+                           + data,
+                           Assessment.model_json_schema())
+    trace['assessment'] = assessment
     validated, count_checks = facts.check(validate_assessment(assessment, supplied), computed, rows)
     if count_checks['rejected_findings']:
         limitations.append(f"{len(count_checks['rejected_findings'])} finding(s) stated counts that contradict "
                            'computed_facts and were removed; see count_checks.')
     if count_checks['summary_flags']:
         limitations.append('The summary states a count that contradicts computed_facts; see count_checks.')
-    report = {'case_id': case_id, 'generated_at': store.now(), 'model': os.getenv('LLM_MODEL', DEFAULT_MODEL),
-              'skill': skill, 'status': 'draft_requires_analyst_review', 'alert': alert,
-              'assessment': validated, 'computed_facts': computed, 'count_checks': count_checks,
-              'evidence': rows, 'playbook_sources': context,
-              'limitations': limitations, 'containment_executed': False}
+    return {'model': os.getenv('LLM_MODEL', DEFAULT_MODEL), 'skill': skill,
+            'status': 'draft_requires_analyst_review', 'alert': alert,
+            'assessment': validated, 'computed_facts': computed, 'count_checks': count_checks,
+            'evidence': rows, 'playbook_sources': context,
+            'limitations': limitations, 'containment_executed': False}
+
+
+async def run(case_id, alert):
+    fields = await triage(
+        alert,
+        retrieve=lambda query: asyncio.to_thread(rag.retrieve, query),
+        collect=lambda tools, limitations: collect_evidence(case_id, alert, tools, limitations),
+        audit=lambda event, data: store.audit(case_id, event, data))
+    report = {'case_id': case_id, 'generated_at': store.now(), **fields}
     with store.db() as c:
         changed = c.execute("UPDATE cases SET status='completed',report=? WHERE id=? AND status='running'",
                             (json.dumps(report), case_id)).rowcount
         if changed:
-            store.audit(case_id, 'report_generated', {'events': len(rows), 'model': report['model']}, conn=c)
+            store.audit(case_id, 'report_generated', {'events': len(report['evidence']), 'model': report['model']}, conn=c)

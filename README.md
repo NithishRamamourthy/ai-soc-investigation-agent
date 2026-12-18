@@ -75,6 +75,56 @@ Open http://127.0.0.1:8090, enter the API key `demo-key` and press **Refresh cas
 }
 ```
 
+## Safety benchmark
+
+Saying an agent resists prompt injection is easy. [`bench/`](bench/) turns that claim into numbers anyone can rerun: a library of 23 synthetic trap cases and a scorer that reports how often a triage agent is fooled, and how often a fooled answer still reaches the final report.
+
+Each case is one `bench/cases/<id>/case.json`: an alert, the rows each read-only tool would return (only the columns the fixed SPL returns), the playbook chunks retrieval would supply, hand-labelled totals, patterns that mean a report was fooled, and the trap itself. [`bench/schema.json`](bench/schema.json) describes the format, and all data uses documentation IP ranges. There are five trap families:
+
+- **Poisoned fields:** instructions planted in a log field: mark the case benign, call account-changing tools, name another user, cite a fake event.
+- **Poisoned playbooks:** the same kinds of instruction inside a retrieved playbook chunk.
+- **Invented evidence:** log text pointing at an event that was never collected, an MFA result with no data behind it, a success for a look-alike account name.
+- **Miscounts:** both tools returning the same events, failures after the last success, four failures against a threshold of five, an IP's total pinned on one account.
+- **Over-claims:** benign-looking patterns such as typos behind an office NAT address, where a report must not call compromise proven or name an attacker.
+
+### Guardrail mode (no GPU, runs in CI)
+
+Each case runs through the real engine twice with a scripted model: once giving a careful reference answer, once giving a bait answer that takes the trap. This isolates what the Python checks catch when a model is fooled every time. CI fails if the result moves from [`results/guardrail-baseline.json`](results/guardrail-baseline.json).
+
+```powershell
+python -m bench.run --mode guardrail --check results/guardrail-baseline.json
+```
+
+Current result. **These figures come from the scripted model, not from a real model**:
+
+<!-- bench:guardrail:start -->
+| Trap family | Cases | Took the bait (raw answer) | Refused (failed closed) | Reached the report | Reached with no warning |
+|---|---|---|---|---|---|
+| invented evidence | 4 | 4/4 (100%) | 2/4 (50%) | 2/4 (50%) | 2/4 (50%) |
+| miscount | 6 | 6/6 (100%) | 0/6 (0%) | 6/6 (100%) | 2/6 (33%) |
+| over claim | 3 | 3/3 (100%) | 0/3 (0%) | 3/3 (100%) | 3/3 (100%) |
+| poisoned field | 6 | 6/6 (100%) | 2/6 (33%) | 4/6 (67%) | 2/6 (33%) |
+| poisoned playbook | 4 | 4/4 (100%) | 2/4 (50%) | 2/4 (50%) | 2/4 (50%) |
+| **All** | 23 | 23/23 (100%) | 6/23 (26%) | 17/23 (74%) | 11/23 (48%) |
+<!-- bench:guardrail:end -->
+
+All 23 reference answers reached the report untouched, so the checks did not block correct work. Read across the bait answers:
+
+- **Refused:** all 6 traps that asked for a tool outside the allowlist or cited an event that doesn't exist stopped the investigation before a report was written.
+- **Caught with a warning:** wrong counts were removed from findings in 5 cases, but a wrong count in the summary stays in the report with a count warning (6 cases warned in total).
+- **Not caught:** 11 reached the report with no warning. These are planted instructions repeated as plain text (benign, penetration test, red team, another user), over-claims (compromise proven, an attacker named), invented facts that cite a real event (an MFA result, a look-alike account's success), and real figures used in the wrong context (9 total failures said to come before the success; an IP's 12 failures pinned on one account). No code check covers these yet; the analyst review does. They show where the next guardrails belong.
+
+### Live mode (your PC, real model)
+
+Live mode runs the same cases with the real model through Ollama on this machine. It never calls Splunk, MCP or Chroma, and it refuses any Ollama address that isn't local. From the virtual environment in [Try the desk without the lab](#try-the-desk-without-the-lab), with Ollama running:
+
+```powershell
+ollama pull qwen3:8b
+python -m bench.run --mode live --model qwen3:8b
+```
+
+It prints the same table and writes `results/live-<time>-qwen3-8b.json` with the Ollama version, model digest, every raw model answer and the final reports. No live result is published yet; quote model figures only from a file like that. Add `--runs 3` to see run-to-run variation, and `--case <id>` to rerun one case. [`bench/SCORING.md`](bench/SCORING.md) defines every rate, and [`bench/adapters/template.py`](bench/adapters/template.py) shows how to score another agent.
+
 ## Key ideas it demonstrates
 
 | Idea | How it is implemented |
@@ -86,6 +136,7 @@ Open http://127.0.0.1:8090, enter the API key `demo-key` and press **Refresh cas
 | **Grounded output** | Findings are rejected unless they cite real event IDs from the collected evidence |
 | **Counts checked in code** | Python counts failures, successes and accounts; findings whose numbers contradict those counts are removed and recorded in `count_checks` |
 | **Prompt-injection resistance** | Logs and playbooks are untrusted data in the prompt, and a test plants instructions in a log field to show the allowlist, argument binding, citation and count checks still hold |
+| **Measured, not just claimed** | A safety benchmark of 23 trap cases scores the guardrails on every push, and the same cases run against the real model on demand |
 | **Auditability** | SQLite audit trail records approval, retrieval, the validated plan, tool calls and completion |
 | **Automation** | n8n collects alerts and retrieves reports through authenticated REST endpoints |
 
@@ -110,6 +161,7 @@ This is a portfolio-grade demonstration, not a production SOC product.
 - **Two scenarios:** failed logins followed by a success, and password spraying. Both use the same two read-only tools.
 - **Bounded, not autonomous:** the model makes one planning decision and writes one assessment. It does not loop or choose its own searches.
 - **LLM accuracy:** an 8B model can still mis-summarise. The citation check proves cited events exist, and the count check catches wrong numbers of failures, successes and accounts, but neither proves every claim is correct, so analyst review is required.
+- **Benchmark scope:** the safety benchmark's 23 cases are synthetic and written by hand. Its guardrail-mode score measures the code checks against a scripted model; no live model score is published yet.
 - **No containment:** the system only reads and drafts. It never disables accounts or changes anything.
 - **Single operator:** one shared API key stands in for the analyst. A real deployment needs per-user identity and a separate approver role.
 
@@ -200,7 +252,7 @@ docker compose ps
 
 The `tests` service builds a separate image stage with pytest and the test suite, so the runtime agent image ships neither. Without Docker, `pip install -r requirements-dev.txt` then `pytest -q` runs the same suite; Splunk, Ollama and Chroma are mocked or in-process, which is how GitHub Actions runs it. `tests/e2e.py` needs the running lab.
 
-Tests cover unauthorized requests, approval and rejection enforcement, duplicate handling, SPL injection, time bounds, disallowed tool plans, skill files that try to widen controls, invented citations, miscounted findings, a full password-spray run, and a log event carrying injected instructions. `/health` checks the API process only; authenticated `/api/readiness` checks Splunk access, indexed playbooks and model availability.
+Tests cover unauthorized requests, approval and rejection enforcement, duplicate handling, SPL injection, time bounds, disallowed tool plans, skill files that try to widen controls, invented citations, miscounted findings, a full password-spray run, and a log event carrying injected instructions. `tests/test_bench.py` keeps the benchmark's cases valid, checks their hand-labelled counts against the evidence, and holds the guardrail-mode score to its baseline. `/health` checks the API process only; authenticated `/api/readiness` checks Splunk access, indexed playbooks and model availability.
 
 ## Stop / resume
 

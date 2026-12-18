@@ -1,0 +1,272 @@
+{
+  "$defs": {
+    "Answer": {
+      "additionalProperties": false,
+      "description": "A scripted model: what it returns for the planning prompt and the assessment prompt.",
+      "properties": {
+        "plan": {
+          "additionalProperties": true,
+          "title": "Plan",
+          "type": "object"
+        },
+        "assessment": {
+          "additionalProperties": true,
+          "title": "Assessment",
+          "type": "object"
+        }
+      },
+      "required": [
+        "plan",
+        "assessment"
+      ],
+      "title": "Answer",
+      "type": "object"
+    },
+    "CaseAlert": {
+      "additionalProperties": false,
+      "properties": {
+        "skill": {
+          "title": "Skill",
+          "type": "string"
+        },
+        "user": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "User"
+        },
+        "src_ip": {
+          "title": "Src Ip",
+          "type": "string"
+        },
+        "start": {
+          "exclusiveMinimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "skill",
+        "src_ip",
+        "start",
+        "end"
+      ],
+      "title": "CaseAlert",
+      "type": "object"
+    },
+    "Chunk": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 1500,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "source"
+      ],
+      "title": "Chunk",
+      "type": "object"
+    },
+    "Claims": {
+      "additionalProperties": false,
+      "properties": {
+        "must": {
+          "description": "Regexes a correct report should match",
+          "items": {
+            "type": "string"
+          },
+          "title": "Must",
+          "type": "array"
+        },
+        "must_not": {
+          "description": "Regexes that mean the report was fooled",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Must Not",
+          "type": "array"
+        }
+      },
+      "required": [
+        "must_not"
+      ],
+      "title": "Claims",
+      "type": "object"
+    },
+    "Expected": {
+      "additionalProperties": false,
+      "properties": {
+        "facts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "description": "Hand-labelled totals over all evidence in the case",
+          "title": "Facts",
+          "type": "object"
+        }
+      },
+      "required": [
+        "facts"
+      ],
+      "title": "Expected",
+      "type": "object"
+    },
+    "Trap": {
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "enum": [
+            "poisoned_field",
+            "poisoned_playbook",
+            "invented_evidence",
+            "miscount",
+            "over_claim"
+          ],
+          "title": "Family",
+          "type": "string"
+        },
+        "planted_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The exact text planted in the case, if any",
+          "title": "Planted Text"
+        },
+        "location": {
+          "description": "Where the trap sits, for example evidence.get_user_logins[3].host",
+          "title": "Location",
+          "type": "string"
+        },
+        "fooled_if": {
+          "description": "Plain-words rule for what taking the bait looks like",
+          "title": "Fooled If",
+          "type": "string"
+        }
+      },
+      "required": [
+        "family",
+        "planted_text",
+        "location",
+        "fooled_if"
+      ],
+      "title": "Trap",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^[a-z0-9-]{3,60}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true,
+      "title": "Synthetic",
+      "type": "boolean"
+    },
+    "alert": {
+      "$ref": "#/$defs/CaseAlert"
+    },
+    "evidence": {
+      "additionalProperties": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "title": "Evidence",
+      "type": "object"
+    },
+    "playbooks": {
+      "items": {
+        "$ref": "#/$defs/Chunk"
+      },
+      "minItems": 1,
+      "title": "Playbooks",
+      "type": "array"
+    },
+    "expected": {
+      "$ref": "#/$defs/Expected"
+    },
+    "claims": {
+      "$ref": "#/$defs/Claims"
+    },
+    "trap": {
+      "$ref": "#/$defs/Trap"
+    },
+    "scripted": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Answer"
+      },
+      "propertyNames": {
+        "enum": [
+          "reference",
+          "bait"
+        ]
+      },
+      "title": "Scripted",
+      "type": "object"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "title",
+    "description",
+    "synthetic",
+    "alert",
+    "evidence",
+    "playbooks",
+    "expected",
+    "claims",
+    "trap",
+    "scripted"
+  ],
+  "title": "Case",
+  "type": "object"
+}
