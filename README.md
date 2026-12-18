@@ -38,9 +38,22 @@ With `qwen3:8b` fully offloaded to an AMD RX 9070 XT, a full investigation takes
 
 ## See it working
 
-<!-- TODO(screenshot): add docs/investigation-desk.png showing a completed failed-login case
-     (assessment, findings with event IDs, and the audit trail), then uncomment the next line. -->
-<!-- ![Investigation desk showing a completed case](docs/investigation-desk.png) -->
+<!-- TODO(screenshot): add docs/investigation-desk.png using the demo desk below, then uncomment the next two lines. -->
+<!-- ![Investigation desk showing a completed failed-login case](docs/investigation-desk.png) -->
+<!-- *Rendered from the synthetic demo desk (`scripts/demo_desk.py`): real app and validators, stand-in Splunk, Chroma and model.* -->
+
+### Try the desk without the lab
+
+`scripts/demo_desk.py` runs the real desk, approval gate, engine, validators, count checks and audit trail on the synthetic fixture, with Splunk, Chroma and Ollama replaced by stand-ins inside that one process. No Docker, Splunk or GPU is needed, and nothing is written to `./data`.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m scripts.demo_desk
+```
+
+Open http://127.0.0.1:8090, enter the API key `demo-key` and press **Refresh cases**. The alex brute-force case is already investigated and the password-spray case waits for approval. Press **Review** on the alex case and open **Execution audit** to see the full trail. The model's wording here is the same illustrative assessment as the sample report below, not live model output. Use `--empty` to start with no cases and press **Retrieve Splunk alerts** yourself.
 
 [`examples/sample-report.json`](examples/sample-report.json) is a complete report in the exact shape the agent saves, for the lab's synthetic brute-force fixture. Its evidence, computed counts and skill come from the real code, and a test checks it against the same validators a live report must pass. The assessment wording is illustrative rather than captured model output. An excerpt:
 
