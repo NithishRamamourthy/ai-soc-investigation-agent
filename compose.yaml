@@ -1,4 +1,4 @@
-name: siem-lab
+name: ai-soc-agent
 services:
   splunk:
     image: splunk/splunk:9.4.3
@@ -69,5 +69,9 @@ services:
       - ./workflows:/workflows:ro
     mem_limit: 1g
 volumes:
+  # Pinned to the names the lab first created under its old Compose project name (siem-lab),
+  # so existing Splunk data survives the rename. New installs get the same names.
   splunk-etc:
+    name: siem-lab_splunk-etc
   splunk-var:
+    name: siem-lab_splunk-var
