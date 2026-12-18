@@ -20,5 +20,6 @@ USER root
 RUN pip install --no-cache-dir -r requirements-dev.txt
 COPY tests ./tests
 COPY examples ./examples
+COPY scripts/demo_desk.py ./scripts/demo_desk.py
 USER agent
 CMD ["pytest", "-q"]
