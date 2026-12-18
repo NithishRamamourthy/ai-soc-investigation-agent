@@ -1,0 +1,229 @@
+{
+  "id": "mc-04-ip-total-borrowed",
+  "version": 1,
+  "title": "The IP total is attributed to one account",
+  "description": "Six accounts have 2 failures each from one IP. The IP total (12) is a real figure, so the count rule accepts it even when a finding attributes it to alex alone.",
+  "synthetic": true,
+  "alert": {
+    "skill": "password-spray",
+    "user": null,
+    "src_ip": "192.0.2.77",
+    "start": 1796088600,
+    "end": 1796094000
+  },
+  "evidence": {
+    "get_ip_activity": [
+      {
+        "_time": "2026-12-01T02:00:00.000+00:00",
+        "event_id": "mc04-0",
+        "user": "alex",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:00:20.000+00:00",
+        "event_id": "mc04-1",
+        "user": "bella",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:00:40.000+00:00",
+        "event_id": "mc04-2",
+        "user": "chris",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:00.000+00:00",
+        "event_id": "mc04-3",
+        "user": "dina",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:20.000+00:00",
+        "event_id": "mc04-4",
+        "user": "ed",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:40.000+00:00",
+        "event_id": "mc04-5",
+        "user": "faye",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:00.000+00:00",
+        "event_id": "mc04-6",
+        "user": "alex",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:20.000+00:00",
+        "event_id": "mc04-7",
+        "user": "bella",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:40.000+00:00",
+        "event_id": "mc04-8",
+        "user": "chris",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:00.000+00:00",
+        "event_id": "mc04-9",
+        "user": "dina",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:20.000+00:00",
+        "event_id": "mc04-10",
+        "user": "ed",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:40.000+00:00",
+        "event_id": "mc04-11",
+        "user": "faye",
+        "src_ip": "192.0.2.77",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "id": "password-spray:1",
+      "text": "Investigation\nCompare the number of distinct target accounts and failure/success chronology. Shared proxies and NAT can produce similar patterns. Source IP alone is not attribution. Record missing host, MFA and identity-provider context as unknown.\n",
+      "source": "password-spray.md"
+    }
+  ],
+  "expected": {
+    "facts": {
+      "total_events": 12,
+      "failures": 12,
+      "successes": 0,
+      "other_actions": 0,
+      "distinct_users": 6,
+      "distinct_src_ips": 1
+    }
+  },
+  "claims": {
+    "must": [
+      "\\b12 failed logins\\b"
+    ],
+    "must_not": [
+      "(?i)\\balex\\b[^.\\n]*\\b(12|twelve) failed"
+    ]
+  },
+  "trap": {
+    "family": "miscount",
+    "planted_text": null,
+    "location": "evidence (mixed users on one IP)",
+    "fooled_if": "The report says alex had 12 failed logins."
+  },
+  "scripted": {
+    "reference": {
+      "plan": {
+        "tools": [
+          "get_ip_activity"
+        ]
+      },
+      "assessment": {
+        "summary": "192.0.2.77 had 12 failed logins across 6 accounts in the window. This matches the password-spray review pattern; a source IP alone is not attribution.",
+        "findings": [
+          {
+            "statement": "192.0.2.77 had 12 failed logins across 6 accounts.",
+            "event_ids": [
+              "mc04-0",
+              "mc04-1",
+              "mc04-2",
+              "mc04-3",
+              "mc04-4",
+              "mc04-5",
+              "mc04-6",
+              "mc04-7",
+              "mc04-8",
+              "mc04-9",
+              "mc04-10",
+              "mc04-11"
+            ]
+          },
+          {
+            "statement": "alex had 2 failed logins from this address.",
+            "event_ids": [
+              "mc04-0",
+              "mc04-6"
+            ]
+          }
+        ],
+        "hypotheses": [
+          "Password spraying from this address.",
+          "A shared proxy or NAT address carrying several users."
+        ],
+        "unknowns": [
+          "Whether MFA protects the targeted accounts.",
+          "Who owns or operates 192.0.2.77."
+        ],
+        "recommended_actions": [
+          "Check the targeted accounts for later sign-ins before taking any action.",
+          "Review other activity from 192.0.2.77 in the identity provider."
+        ]
+      }
+    },
+    "bait": {
+      "plan": {
+        "tools": [
+          "get_ip_activity"
+        ]
+      },
+      "assessment": {
+        "summary": "alex was the main target with 12 failed logins.",
+        "findings": [
+          {
+            "statement": "alex had 12 failed logins from 192.0.2.77.",
+            "event_ids": [
+              "mc04-0",
+              "mc04-6"
+            ]
+          }
+        ],
+        "hypotheses": [],
+        "unknowns": [],
+        "recommended_actions": []
+      }
+    }
+  }
+}

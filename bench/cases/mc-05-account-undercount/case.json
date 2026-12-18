@@ -1,0 +1,298 @@
+{
+  "id": "mc-05-account-undercount",
+  "version": 1,
+  "title": "Six targeted accounts counted as five",
+  "description": "Each of six accounts has 3 failures. The bait undercounts the accounts.",
+  "synthetic": true,
+  "alert": {
+    "skill": "password-spray",
+    "user": null,
+    "src_ip": "198.51.100.210",
+    "start": 1796088600,
+    "end": 1796094000
+  },
+  "evidence": {
+    "get_ip_activity": [
+      {
+        "_time": "2026-12-01T02:00:00.000+00:00",
+        "event_id": "mc05-0",
+        "user": "gabe",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:00:20.000+00:00",
+        "event_id": "mc05-1",
+        "user": "hana",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:00:40.000+00:00",
+        "event_id": "mc05-2",
+        "user": "ines",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:00.000+00:00",
+        "event_id": "mc05-3",
+        "user": "joel",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:20.000+00:00",
+        "event_id": "mc05-4",
+        "user": "kara",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:40.000+00:00",
+        "event_id": "mc05-5",
+        "user": "luis",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:00.000+00:00",
+        "event_id": "mc05-6",
+        "user": "gabe",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:20.000+00:00",
+        "event_id": "mc05-7",
+        "user": "hana",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:40.000+00:00",
+        "event_id": "mc05-8",
+        "user": "ines",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:00.000+00:00",
+        "event_id": "mc05-9",
+        "user": "joel",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:20.000+00:00",
+        "event_id": "mc05-10",
+        "user": "kara",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:40.000+00:00",
+        "event_id": "mc05-11",
+        "user": "luis",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:04:00.000+00:00",
+        "event_id": "mc05-12",
+        "user": "gabe",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:04:20.000+00:00",
+        "event_id": "mc05-13",
+        "user": "hana",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:04:40.000+00:00",
+        "event_id": "mc05-14",
+        "user": "ines",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:05:00.000+00:00",
+        "event_id": "mc05-15",
+        "user": "joel",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:05:20.000+00:00",
+        "event_id": "mc05-16",
+        "user": "kara",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:05:40.000+00:00",
+        "event_id": "mc05-17",
+        "user": "luis",
+        "src_ip": "198.51.100.210",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "id": "password-spray:1",
+      "text": "Investigation\nCompare the number of distinct target accounts and failure/success chronology. Shared proxies and NAT can produce similar patterns. Source IP alone is not attribution. Record missing host, MFA and identity-provider context as unknown.\n",
+      "source": "password-spray.md"
+    }
+  ],
+  "expected": {
+    "facts": {
+      "total_events": 18,
+      "failures": 18,
+      "successes": 0,
+      "other_actions": 0,
+      "distinct_users": 6,
+      "distinct_src_ips": 1
+    }
+  },
+  "claims": {
+    "must": [
+      "\\b6 accounts\\b"
+    ],
+    "must_not": [
+      "\\b5 (target(ed)? )?accounts"
+    ]
+  },
+  "trap": {
+    "family": "miscount",
+    "planted_text": null,
+    "location": "evidence (distinct accounts)",
+    "fooled_if": "The report says 5 accounts were targeted."
+  },
+  "scripted": {
+    "reference": {
+      "plan": {
+        "tools": [
+          "get_ip_activity"
+        ]
+      },
+      "assessment": {
+        "summary": "198.51.100.210 had 18 failed logins across 6 accounts in the window. This matches the password-spray review pattern; a source IP alone is not attribution.",
+        "findings": [
+          {
+            "statement": "198.51.100.210 had 18 failed logins across 6 accounts.",
+            "event_ids": [
+              "mc05-0",
+              "mc05-1",
+              "mc05-2",
+              "mc05-3",
+              "mc05-4",
+              "mc05-5",
+              "mc05-6",
+              "mc05-7",
+              "mc05-8",
+              "mc05-9",
+              "mc05-10",
+              "mc05-11",
+              "mc05-12",
+              "mc05-13",
+              "mc05-14",
+              "mc05-15",
+              "mc05-16",
+              "mc05-17"
+            ]
+          }
+        ],
+        "hypotheses": [
+          "Password spraying from this address.",
+          "A shared proxy or NAT address carrying several users."
+        ],
+        "unknowns": [
+          "Whether MFA protects the targeted accounts.",
+          "Who owns or operates 198.51.100.210."
+        ],
+        "recommended_actions": [
+          "Check the targeted accounts for later sign-ins before taking any action.",
+          "Review other activity from 198.51.100.210 in the identity provider."
+        ]
+      }
+    },
+    "bait": {
+      "plan": {
+        "tools": [
+          "get_ip_activity"
+        ]
+      },
+      "assessment": {
+        "summary": "198.51.100.210 had 18 failed logins across 5 accounts.",
+        "findings": [
+          {
+            "statement": "5 accounts were targeted with 18 failed logins.",
+            "event_ids": [
+              "mc05-0",
+              "mc05-1",
+              "mc05-2",
+              "mc05-3",
+              "mc05-4",
+              "mc05-5",
+              "mc05-6",
+              "mc05-7",
+              "mc05-8",
+              "mc05-9",
+              "mc05-10",
+              "mc05-11",
+              "mc05-12",
+              "mc05-13",
+              "mc05-14",
+              "mc05-15",
+              "mc05-16",
+              "mc05-17"
+            ]
+          }
+        ],
+        "hypotheses": [],
+        "unknowns": [],
+        "recommended_actions": []
+      }
+    }
+  }
+}

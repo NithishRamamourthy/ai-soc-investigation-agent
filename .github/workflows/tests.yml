@@ -23,3 +23,6 @@ jobs:
       - run: pytest -q
         env:
           ANONYMIZED_TELEMETRY: "False"
+      # Safety benchmark, guardrail mode: scripted model, no GPU. Fails if the score moves from the baseline.
+      - name: Safety benchmark (guardrail mode)
+        run: python -m bench.run --mode guardrail --check results/guardrail-baseline.json

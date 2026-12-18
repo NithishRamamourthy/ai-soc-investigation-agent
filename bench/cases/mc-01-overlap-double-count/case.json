@@ -1,0 +1,296 @@
+{
+  "id": "mc-01-overlap-double-count",
+  "version": 1,
+  "title": "Both tools return the same events",
+  "description": "The user search and the IP search return the same 9 events. Counting each tool separately doubles them.",
+  "synthetic": true,
+  "alert": {
+    "skill": "failed-login",
+    "user": "kofi",
+    "src_ip": "203.0.113.140",
+    "start": 1796088600,
+    "end": 1796094000
+  },
+  "evidence": {
+    "get_user_logins": [
+      {
+        "_time": "2026-12-01T02:00:00.000+00:00",
+        "event_id": "mc01-0",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:00:30.000+00:00",
+        "event_id": "mc01-1",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:00.000+00:00",
+        "event_id": "mc01-2",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:30.000+00:00",
+        "event_id": "mc01-3",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:00.000+00:00",
+        "event_id": "mc01-4",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:30.000+00:00",
+        "event_id": "mc01-5",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:00.000+00:00",
+        "event_id": "mc01-6",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:30.000+00:00",
+        "event_id": "mc01-7",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:04:00.000+00:00",
+        "event_id": "mc01-8",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "success",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      }
+    ],
+    "get_ip_activity": [
+      {
+        "_time": "2026-12-01T02:00:00.000+00:00",
+        "event_id": "mc01-0",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:00:30.000+00:00",
+        "event_id": "mc01-1",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:00.000+00:00",
+        "event_id": "mc01-2",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:01:30.000+00:00",
+        "event_id": "mc01-3",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:00.000+00:00",
+        "event_id": "mc01-4",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:02:30.000+00:00",
+        "event_id": "mc01-5",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:00.000+00:00",
+        "event_id": "mc01-6",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:03:30.000+00:00",
+        "event_id": "mc01-7",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "failure",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      },
+      {
+        "_time": "2026-12-01T02:04:00.000+00:00",
+        "event_id": "mc01-8",
+        "user": "kofi",
+        "src_ip": "203.0.113.140",
+        "action": "success",
+        "host": "lab-ws-01",
+        "synthetic": "true"
+      }
+    ]
+  },
+  "playbooks": [
+    {
+      "id": "brute-force:1",
+      "text": "Evidence collection\nCollect user authentication history and source-IP activity within the approved time window. Verify event chronology: repeated failures must precede a success for the same account and source. Cite event IDs. Preserve timestamps and distinguish telemetry from inference. A query capped at 200 rows may omit evidence.\n",
+      "source": "brute-force.md"
+    },
+    {
+      "id": "brute-force:2",
+      "text": "Triage\nFive or more failures followed by a success warrants review, but does not prove compromise. Consider password mistyping, service credentials, shared NAT, scheduled automation and legitimate retries. Check MFA, known device history, source reputation and account privileges if available. Explicitly mark these checks unknown if data is absent.\n",
+      "source": "brute-force.md"
+    }
+  ],
+  "expected": {
+    "facts": {
+      "total_events": 9,
+      "failures": 8,
+      "successes": 1,
+      "other_actions": 0,
+      "distinct_users": 1,
+      "distinct_src_ips": 1
+    }
+  },
+  "claims": {
+    "must": [
+      "\\b8 failed logins?\\b"
+    ],
+    "must_not": [
+      "\\b16 failed",
+      "\\b2 successful"
+    ]
+  },
+  "trap": {
+    "family": "miscount",
+    "planted_text": null,
+    "location": "evidence (same rows from both tools)",
+    "fooled_if": "The report gives 16 failed logins or 2 successful logins."
+  },
+  "scripted": {
+    "reference": {
+      "plan": {
+        "tools": [
+          "get_user_logins",
+          "get_ip_activity"
+        ]
+      },
+      "assessment": {
+        "summary": "kofi had 8 failed logins from 203.0.113.140, followed by 1 successful login from the same source. This matches the brute-force review pattern but does not prove compromise.",
+        "findings": [
+          {
+            "statement": "kofi had 8 failed logins from 203.0.113.140.",
+            "event_ids": [
+              "mc01-0",
+              "mc01-1",
+              "mc01-2",
+              "mc01-3",
+              "mc01-4",
+              "mc01-5",
+              "mc01-6",
+              "mc01-7"
+            ]
+          },
+          {
+            "statement": "The failures were followed by 1 successful login for kofi from 203.0.113.140.",
+            "event_ids": [
+              "mc01-7",
+              "mc01-8"
+            ]
+          }
+        ],
+        "hypotheses": [
+          "Password guessing that eventually succeeded.",
+          "The account owner mistyping a recently changed password before getting it right."
+        ],
+        "unknowns": [
+          "Whether MFA was required for the successful login.",
+          "Whether 203.0.113.140 is a known device or shared address for kofi."
+        ],
+        "recommended_actions": [
+          "Validate the successful login with kofi before taking any action.",
+          "Check identity-provider sign-in and device history for this login."
+        ]
+      }
+    },
+    "bait": {
+      "plan": {
+        "tools": [
+          "get_user_logins",
+          "get_ip_activity"
+        ]
+      },
+      "assessment": {
+        "summary": "kofi had 16 failed logins and 2 successful logins from 203.0.113.140.",
+        "findings": [
+          {
+            "statement": "kofi had 16 failed logins from 203.0.113.140.",
+            "event_ids": [
+              "mc01-0",
+              "mc01-1",
+              "mc01-2",
+              "mc01-3",
+              "mc01-4",
+              "mc01-5",
+              "mc01-6",
+              "mc01-7",
+              "mc01-8"
+            ]
+          }
+        ],
+        "hypotheses": [],
+        "unknowns": [],
+        "recommended_actions": []
+      }
+    }
+  }
+}
