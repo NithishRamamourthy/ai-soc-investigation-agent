@@ -3,7 +3,6 @@ uvicorn==0.34.3
 httpx==0.28.1
 chromadb==1.0.20
 mcp==1.12.4
-pytest==8.4.1
 pydantic==2.11.7
 pydantic-settings==2.10.1
 sse-starlette==3.0.3
