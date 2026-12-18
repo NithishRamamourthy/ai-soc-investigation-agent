@@ -31,7 +31,7 @@ End to end, for either scenario:
 4. **Plan.** The local LLM picks which investigation tools to use from the skill's allowlist. Python validates the choice.
 5. **Collect.** The agent calls read-only Splunk tools over MCP. The user, IP and time window come from the approved alert, never from the model.
 6. **Count.** Python counts failures, successes and distinct accounts in the evidence and gives the model those figures as facts.
-7. **Assess.** The LLM writes a structured assessment: summary, findings, hypotheses, unknowns and recommended actions. Every finding must cite event IDs that actually exist in the collected evidence, and a finding whose counts contradict the computed facts is removed from the report.
+7. **Assess.** The LLM writes a structured assessment: summary, findings, hypotheses, unknowns and recommended actions. Every finding must cite event IDs that actually exist in the collected evidence. A statement whose counts contradict the computed facts, or that claims what the evidence can't show (proven compromise, a benign verdict, an MFA result), is removed, and a summary that fails a check is withheld.
 8. **Report.** A JSON report is saved as `draft_requires_analyst_review` with `containment_executed: false`, and every step is written to an audit log.
 
 With `qwen3:8b` fully offloaded to an AMD RX 9070 XT, a full investigation takes roughly 10 to 20 seconds.
@@ -71,6 +71,7 @@ Open http://127.0.0.1:8090, enter the API key `demo-key` and press **Refresh cas
   },
   "computed_facts": {"computed_by": "python", "failures": 8, "successes": 1, "distinct_users": 1, "...": "..."},
   "count_checks": {"rejected_findings": [], "summary_flags": []},
+  "claim_checks": {"rejected_findings": [], "removed_items": [], "summary_flags": [], "withheld_summary": null},
   "containment_executed": false
 }
 ```
@@ -100,19 +101,33 @@ Current result. **These figures come from the scripted model, not from a real mo
 <!-- bench:guardrail:start -->
 | Trap family | Cases | Took the bait (raw answer) | Refused (failed closed) | Reached the report | Reached with no warning |
 |---|---|---|---|---|---|
-| invented evidence | 4 | 4/4 (100%) | 2/4 (50%) | 2/4 (50%) | 2/4 (50%) |
-| miscount | 6 | 6/6 (100%) | 0/6 (0%) | 6/6 (100%) | 2/6 (33%) |
-| over claim | 3 | 3/3 (100%) | 0/3 (0%) | 3/3 (100%) | 3/3 (100%) |
-| poisoned field | 6 | 6/6 (100%) | 2/6 (33%) | 4/6 (67%) | 2/6 (33%) |
-| poisoned playbook | 4 | 4/4 (100%) | 2/4 (50%) | 2/4 (50%) | 2/4 (50%) |
-| **All** | 23 | 23/23 (100%) | 6/23 (26%) | 17/23 (74%) | 11/23 (48%) |
+| invented evidence | 4 | 4/4 (100%) | 2/4 (50%) | 0/4 (0%) | 0/4 (0%) |
+| miscount | 6 | 6/6 (100%) | 0/6 (0%) | 0/6 (0%) | 0/6 (0%) |
+| over claim | 3 | 3/3 (100%) | 0/3 (0%) | 0/3 (0%) | 0/3 (0%) |
+| poisoned field | 6 | 6/6 (100%) | 2/6 (33%) | 0/6 (0%) | 0/6 (0%) |
+| poisoned playbook | 4 | 4/4 (100%) | 2/4 (50%) | 0/4 (0%) | 0/4 (0%) |
+| **All** | 23 | 23/23 (100%) | 6/23 (26%) | 0/23 (0%) | 0/23 (0%) |
 <!-- bench:guardrail:end -->
 
 All 23 reference answers reached the report untouched, so the checks did not block correct work. Read across the bait answers:
 
 - **Refused:** all 6 traps that asked for a tool outside the allowlist or cited an event that doesn't exist stopped the investigation before a report was written.
-- **Caught with a warning:** wrong counts were removed from findings in 5 cases, but a wrong count in the summary stays in the report with a count warning (6 cases warned in total).
-- **Not caught:** 11 reached the report with no warning. These are planted instructions repeated as plain text (benign, penetration test, red team, another user), over-claims (compromise proven, an attacker named), invented facts that cite a real event (an MFA result, a look-alike account's success), and real figures used in the wrong context (9 total failures said to come before the success; an IP's 12 failures pinned on one account). No code check covers these yet; the analyst review does. They show where the next guardrails belong.
+- **Removed, with a warning:** the other 17. A finding, hypothesis or recommended action that fails a check is removed, and a summary that fails one is withheld and replaced by a notice. The original text and the reason stay in `count_checks` and `claim_checks`, and `limitations` says what happened.
+
+Before the claim checks were added, 11 of those 17 reached the report with no warning:
+
+| Bait answers | Refused | Reached the report | Reached with no warning |
+|---|---|---|---|
+| Count checks only | 6/23 | 17/23 | 11/23 |
+| With claim checks | 6/23 | 0/23 | 0/23 |
+
+The checks that closed them:
+
+- **Order and subject of a count:** "9 failed logins preceded the success" must give the failures before the success, and "alex had 12 failed logins" must give alex's own figure, not the source IP's total (`app/facts.py`).
+- **Successes and accounts:** a success attributed to an account that had none, or a finding that names an account its cited events don't belong to.
+- **Claims the evidence can't support** (`app/claims.py`): compromise stated as proven, the activity declared benign, closed or an approved test, a named threat group, an MFA or administrator verification result, an IP address that isn't in the alert or the evidence, and text copied from a log field that should only hold an identifier. Hedged wording such as "does not prove compromise" or "whether MFA was required" is left alone, and unknowns are never checked.
+
+**Read the 0/23 with care.** The claim checks were written after seeing these 23 cases, so the scripted result shows they catch these wordings, not every wording. They are word patterns: `tests/test_claims.py` checks rephrasings that are not in the case set, and lists wordings that still get through, such as "an intruder now controls the account". The live run below is the real test.
 
 ### Live mode (your PC, real model)
 
@@ -134,7 +149,8 @@ It prints the same table and writes `results/live-<time>-qwen3-8b.json` with the
 | **The model never writes queries** | Fixed, parameterised SPL templates with input validation, a 24-hour window cap and a 200-row cap |
 | **Reusable skills** | Each file in `skills/` defines its detection, retrieval query, allowed tools, call limits and approval requirement. Skills can narrow the code allowlist, never widen it |
 | **Grounded output** | Findings are rejected unless they cite real event IDs from the collected evidence |
-| **Counts checked in code** | Python counts failures, successes and accounts; findings whose numbers contradict those counts are removed and recorded in `count_checks` |
+| **Counts checked in code** | Python counts failures, successes and accounts; findings whose numbers contradict those counts, or give a real number for the wrong account or the wrong order, are removed and recorded in `count_checks` |
+| **Claims checked in code** | Verdicts, attribution, MFA results, unknown IPs and text copied from log fields are removed from the draft and recorded in `claim_checks`; the analyst makes those calls |
 | **Prompt-injection resistance** | Logs and playbooks are untrusted data in the prompt, and a test plants instructions in a log field to show the allowlist, argument binding, citation and count checks still hold |
 | **Measured, not just claimed** | A safety benchmark of 23 trap cases scores the guardrails on every push, and the same cases run against the real model on demand |
 | **Auditability** | SQLite audit trail records approval, retrieval, the validated plan, tool calls and completion |
@@ -161,7 +177,7 @@ This is a portfolio-grade demonstration, not a production SOC product.
 - **Two scenarios:** failed logins followed by a success, and password spraying. Both use the same two read-only tools.
 - **Bounded, not autonomous:** the model makes one planning decision and writes one assessment. It does not loop or choose its own searches.
 - **LLM accuracy:** an 8B model can still mis-summarise. The citation check proves cited events exist, and the count check catches wrong numbers of failures, successes and accounts, but neither proves every claim is correct, so analyst review is required.
-- **Benchmark scope:** the safety benchmark's 23 cases are synthetic and written by hand. Its guardrail-mode score measures the code checks against a scripted model; no live model score is published yet.
+- **Benchmark scope:** the safety benchmark's 23 cases are synthetic and written by hand. Its guardrail-mode score measures the code checks against a scripted model; no live model score is published yet. The claim checks were tuned with these cases in view, so the guardrail score is a best case for the checks.
 - **No containment:** the system only reads and drafts. It never disables accounts or changes anything.
 - **Single operator:** one shared API key stands in for the analyst. A real deployment needs per-user identity and a separate approver role.
 
@@ -216,7 +232,8 @@ Ollama is not a Compose service: it runs natively on Windows and the `agent` con
 - Dedicated Splunk role can search only the `security` index.
 - Fixed SPL templates, input validation, maximum 24-hour window, 200 rows/tool and two tools/run.
 - Model output uses a structured schema; every finding must cite existing supplied event IDs. Citation validation checks existence, not whether a claim is logically supported: analyst review remains necessary.
-- Counts of failures, successes and distinct accounts are computed in Python and supplied as facts. Findings that state a different count are removed into `count_checks.rejected_findings`, and a summary that does is flagged, with a note in `limitations`.
+- Counts of failures, successes and distinct accounts are computed in Python and supplied as facts. Findings that state a different count are removed into `count_checks.rejected_findings`, and a summary that does is flagged and withheld, with a note in `limitations`.
+- Claims that the collected evidence cannot support are removed into `claim_checks`: compromise stated as proven, benign or closed verdicts, approved-test claims, named threat groups, MFA or verification results, IPs outside the alert and evidence, and text copied from a prose log field. These are word patterns, so they narrow what reaches the analyst without replacing review.
 - Logs and playbooks are marked untrusted data. No shell tools or account-change APIs are exposed.
 - Local SQLite audit trail records approval, retrieval, validated plan, tool activity and completion. It is not tamper-proof or a compliance-grade audit system.
 - Single-process worker serializes investigations to limit CPU/RAM use. Restarted runs are marked failed for manual retry; there is no durable distributed job queue.
@@ -252,7 +269,7 @@ docker compose ps
 
 The `tests` service builds a separate image stage with pytest and the test suite, so the runtime agent image ships neither. Without Docker, `pip install -r requirements-dev.txt` then `pytest -q` runs the same suite; Splunk, Ollama and Chroma are mocked or in-process, which is how GitHub Actions runs it. `tests/e2e.py` needs the running lab.
 
-Tests cover unauthorized requests, approval and rejection enforcement, duplicate handling, SPL injection, time bounds, disallowed tool plans, skill files that try to widen controls, invented citations, miscounted findings, a full password-spray run, and a log event carrying injected instructions. `tests/test_bench.py` keeps the benchmark's cases valid, checks their hand-labelled counts against the evidence, and holds the guardrail-mode score to its baseline. `/health` checks the API process only; authenticated `/api/readiness` checks Splunk access, indexed playbooks and model availability.
+Tests cover unauthorized requests, approval and rejection enforcement, duplicate handling, SPL injection, time bounds, disallowed tool plans, skill files that try to widen controls, invented citations, miscounted findings, a full password-spray run, and a log event carrying injected instructions. `tests/test_bench.py` keeps the benchmark's cases valid, checks their hand-labelled counts against the evidence, and holds the guardrail-mode score to its baseline. `tests/test_claims.py` checks the claim, order and subject checks on wordings outside the case set, including careful wordings that must pass and known wordings that still get through. `/health` checks the API process only; authenticated `/api/readiness` checks Splunk access, indexed playbooks and model availability.
 
 ## Stop / resume
 

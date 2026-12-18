@@ -8,7 +8,7 @@ import httpx
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from pydantic import BaseModel, Field
-from app import facts, rag, skills, store
+from app import claims, facts, rag, skills, store
 
 LOCK = asyncio.Semaphore(1)
 INVESTIGATION_TIMEOUT = 1200
@@ -16,6 +16,8 @@ INVESTIGATION_TIMEOUT = 1200
 ALLOWED_TOOLS = skills.ALLOWED_TOOLS
 DEFAULT_MODEL = 'qwen3:8b'
 MAX_PROMPT_BYTES = 12000
+WITHHELD_SUMMARY = ('Summary withheld: the model\'s summary failed a code check. Read the findings below, '
+                    'and see count_checks and claim_checks for the original and the reason.')
 
 
 def encode(data):
@@ -200,9 +202,22 @@ async def triage(alert, *, retrieve, collect, ask=None, audit=None, trace=None):
                            'computed_facts and were removed; see count_checks.')
     if count_checks['summary_flags']:
         limitations.append('The summary states a count that contradicts computed_facts; see count_checks.')
+    validated, claim_checks = claims.check(validated, rows, alert)
+    if claim_checks['rejected_findings'] or claim_checks['removed_items']:
+        limitations.append(f"{len(claim_checks['rejected_findings']) + len(claim_checks['removed_items'])} "
+                           'statement(s) made claims the evidence cannot support and were removed; see claim_checks.')
+    if claim_checks['summary_flags']:
+        limitations.append('The summary makes a claim the evidence cannot support; see claim_checks.')
+    claim_checks['withheld_summary'] = None
+    if count_checks['summary_flags'] or claim_checks['summary_flags']:
+        # A summary is the first thing an analyst reads, so one that failed a check is not shown
+        # as the summary. The original stays in claim_checks for review.
+        claim_checks['withheld_summary'] = validated['summary']
+        validated = {**validated, 'summary': WITHHELD_SUMMARY}
     return {'model': os.getenv('LLM_MODEL', DEFAULT_MODEL), 'skill': skill,
             'status': 'draft_requires_analyst_review', 'alert': alert,
             'assessment': validated, 'computed_facts': computed, 'count_checks': count_checks,
+            'claim_checks': claim_checks,
             'evidence': rows, 'playbook_sources': context,
             'limitations': limitations, 'containment_executed': False}
 
