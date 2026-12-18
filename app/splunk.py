@@ -54,3 +54,12 @@ def alerts(start: int, end: int):
                   '| where action="failure" AND _time<last_success '
                   '| stats count as failures max(_time) as last_failure max(last_success) as last_success by user src_ip '
                   '| where failures>=5 | sort 0 - last_success user src_ip | head 20', start, end)
+
+
+def spray_alerts(start: int, end: int):
+    # One source failing against many distinct accounts. A per-account threshold is
+    # deliberately absent: spraying tries few passwords per account.
+    return search('search index=security sourcetype=siem:auth action="failure" '
+                  '| dedup event_id keepempty=true '
+                  '| stats dc(user) as users count as failures max(_time) as last_failure by src_ip '
+                  '| where users>=5 | sort 0 - last_failure src_ip | head 20', start, end)

@@ -60,7 +60,7 @@ def test_fixture_ids_stable_fresh_and_unique():
     events = bootstrap.fixture_events(18000)
     assert events == bootstrap.fixture_events(18001)
     assert events != bootstrap.fixture_events(19800)
-    assert len({event['event']['event_id'] for event in events}) == 14
+    assert len({event['event']['event_id'] for event in events}) == 20
     assert all(18000 - 3600 < event['time'] < 18000 for event in events)
     assert all(event['event']['synthetic'] is True for event in events)
 
@@ -76,7 +76,7 @@ def test_seed_reconciles_partial_batch_and_skips_completed_batch(monkeypatch):
         present.update(event['event']['event_id'] for event in sent)
         return httpx.Response(200, json={'code': 0}, request=httpx.Request('POST', url))
     monkeypatch.setattr(bootstrap.httpx, 'post', post)
-    assert bootstrap.seed(None, 'test-token', events) == 9
+    assert bootstrap.seed(None, 'test-token', events) == 15
     assert posts == [events[5:]]
     assert bootstrap.seed(None, 'test-token', events) == 0
     assert len(posts) == 1

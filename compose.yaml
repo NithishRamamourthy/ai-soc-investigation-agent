@@ -19,7 +19,9 @@ services:
       - ./data/chroma:/data
     mem_limit: 1g
   agent:
-    build: .
+    build:
+      context: .
+      target: runtime
     environment:
       AGENT_API_KEY: ${AGENT_API_KEY}
       SPLUNK_READER_PASSWORD: ${SPLUNK_READER_PASSWORD}
@@ -41,6 +43,16 @@ services:
       - splunk
       - chroma
     mem_limit: 2g
+  tests:
+    # Not started by `docker compose up`; run with `docker compose run --rm tests`.
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
+    environment:
+      AGENT_URL: http://agent:8080
+      AGENT_API_KEY: ${AGENT_API_KEY}
+    mem_limit: 1g
   n8n:
     image: n8nio/n8n:1.117.3
     ports:

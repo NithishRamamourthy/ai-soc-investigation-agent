@@ -1,0 +1,221 @@
+{
+  "case_id": "7d0c6f3e-2b1a-4c8e-9f57-1e0a4b6d2c91",
+  "generated_at": "2026-12-18T03:56:12+00:00",
+  "model": "qwen3:8b",
+  "skill": {
+    "id": "failed-login",
+    "version": 2,
+    "description": "Investigate repeated authentication failures followed by a success",
+    "detection": "Same user and source IP with 5 or more failures before a later success",
+    "requires_approval": true,
+    "max_tools": 2,
+    "allowed_tools": [
+      "get_user_logins",
+      "get_ip_activity"
+    ],
+    "required_tools": [
+      "get_user_logins"
+    ],
+    "retrieval_query": "Repeated failed logins followed by a successful login for the same account and source",
+    "guidance": "Compare failures and successes for the same user and source IP. Check activity from the source IP across users. Do not treat a successful login as proof of compromise."
+  },
+  "status": "draft_requires_analyst_review",
+  "alert": {
+    "skill": "failed-login",
+    "user": "alex",
+    "src_ip": "203.0.113.42",
+    "start": 1797562440,
+    "end": 1797566041
+  },
+  "assessment": {
+    "summary": "alex had 8 failed logins from 203.0.113.42 within four minutes, followed by 1 successful login from the same source. This matches the brute-force review pattern but does not prove compromise.",
+    "findings": [
+      {
+        "statement": "alex had 8 failed logins from 203.0.113.42 between 03:50:00 and 03:53:30 UTC.",
+        "event_ids": [
+          "fixture-v2-1797565800-attack-0",
+          "fixture-v2-1797565800-attack-1",
+          "fixture-v2-1797565800-attack-2",
+          "fixture-v2-1797565800-attack-3",
+          "fixture-v2-1797565800-attack-4",
+          "fixture-v2-1797565800-attack-5",
+          "fixture-v2-1797565800-attack-6",
+          "fixture-v2-1797565800-attack-7"
+        ]
+      },
+      {
+        "statement": "The failures were followed by 1 successful login for alex from the same IP at 03:54:00 UTC.",
+        "event_ids": [
+          "fixture-v2-1797565800-attack-7",
+          "fixture-v2-1797565800-attack-8"
+        ]
+      },
+      {
+        "statement": "No other account appears in activity from 203.0.113.42 in the approved window.",
+        "event_ids": [
+          "fixture-v2-1797565800-attack-0",
+          "fixture-v2-1797565800-attack-1",
+          "fixture-v2-1797565800-attack-2",
+          "fixture-v2-1797565800-attack-3",
+          "fixture-v2-1797565800-attack-4",
+          "fixture-v2-1797565800-attack-5",
+          "fixture-v2-1797565800-attack-6",
+          "fixture-v2-1797565800-attack-7",
+          "fixture-v2-1797565800-attack-8"
+        ]
+      }
+    ],
+    "hypotheses": [
+      "Password guessing that eventually succeeded against alex.",
+      "Benign: the account owner mistyped a changed password before getting it right."
+    ],
+    "unknowns": [
+      "Whether MFA was required for the successful login.",
+      "Whether 203.0.113.42 is a known device, VPN or shared NAT address for alex.",
+      "Account privileges and any activity after the successful login."
+    ],
+    "recommended_actions": [
+      "Validate the successful login with alex before taking any action.",
+      "If the login is not recognised, revoke sessions and reset the credential per policy.",
+      "Check the identity provider for MFA and device history for this sign-in."
+    ]
+  },
+  "computed_facts": {
+    "computed_by": "python",
+    "total_events": 9,
+    "failures": 8,
+    "successes": 1,
+    "other_actions": 0,
+    "distinct_users": 1,
+    "distinct_users_with_failures": 1,
+    "distinct_users_with_successes": 1,
+    "distinct_src_ips": 1,
+    "by_user": {
+      "alex": {
+        "failures": 8,
+        "successes": 1
+      }
+    },
+    "by_src_ip": {
+      "203.0.113.42": {
+        "failures": 8,
+        "successes": 1
+      }
+    },
+    "by_user_and_src_ip": {
+      "alex from 203.0.113.42": {
+        "failures": 8,
+        "successes": 1
+      }
+    },
+    "failures_before_last_success": {
+      "alex from 203.0.113.42": 8
+    }
+  },
+  "count_checks": {
+    "rejected_findings": [],
+    "summary_flags": []
+  },
+  "evidence": [
+    {
+      "_time": "2026-12-18T03:50:00.000+00:00",
+      "event_id": "fixture-v2-1797565800-attack-0",
+      "user": "alex",
+      "src_ip": "203.0.113.42",
+      "action": "failure",
+      "host": "lab-workstation",
+      "synthetic": "true"
+    },
+    {
+      "_time": "2026-12-18T03:50:30.000+00:00",
+      "event_id": "fixture-v2-1797565800-attack-1",
+      "user": "alex",
+      "src_ip": "203.0.113.42",
+      "action": "failure",
+      "host": "lab-workstation",
+      "synthetic": "true"
+    },
+    {
+      "_time": "2026-12-18T03:51:00.000+00:00",
+      "event_id": "fixture-v2-1797565800-attack-2",
+      "user": "alex",
+      "src_ip": "203.0.113.42",
+      "action": "failure",
+      "host": "lab-workstation",
+      "synthetic": "true"
+    },
+    {
+      "_time": "2026-12-18T03:51:30.000+00:00",
+      "event_id": "fixture-v2-1797565800-attack-3",
+      "user": "alex",
+      "src_ip": "203.0.113.42",
+      "action": "failure",
+      "host": "lab-workstation",
+      "synthetic": "true"
+    },
+    {
+      "_time": "2026-12-18T03:52:00.000+00:00",
+      "event_id": "fixture-v2-1797565800-attack-4",
+      "user": "alex",
+      "src_ip": "203.0.113.42",
+      "action": "failure",
+      "host": "lab-workstation",
+      "synthetic": "true"
+    },
+    {
+      "_time": "2026-12-18T03:52:30.000+00:00",
+      "event_id": "fixture-v2-1797565800-attack-5",
+      "user": "alex",
+      "src_ip": "203.0.113.42",
+      "action": "failure",
+      "host": "lab-workstation",
+      "synthetic": "true"
+    },
+    {
+      "_time": "2026-12-18T03:53:00.000+00:00",
+      "event_id": "fixture-v2-1797565800-attack-6",
+      "user": "alex",
+      "src_ip": "203.0.113.42",
+      "action": "failure",
+      "host": "lab-workstation",
+      "synthetic": "true"
+    },
+    {
+      "_time": "2026-12-18T03:53:30.000+00:00",
+      "event_id": "fixture-v2-1797565800-attack-7",
+      "user": "alex",
+      "src_ip": "203.0.113.42",
+      "action": "failure",
+      "host": "lab-workstation",
+      "synthetic": "true"
+    },
+    {
+      "_time": "2026-12-18T03:54:00.000+00:00",
+      "event_id": "fixture-v2-1797565800-attack-8",
+      "user": "alex",
+      "src_ip": "203.0.113.42",
+      "action": "success",
+      "host": "lab-workstation",
+      "synthetic": "true"
+    }
+  ],
+  "playbook_sources": [
+    {
+      "id": "brute-force:1",
+      "text": "Evidence collection\nCollect user authentication history and source-IP activity within the approved time window. Verify event chronology: repeated failures must precede a success for the same account and source. Cite event IDs. Preserve timestamps and distinguish telemetry from inference. A query capped at 200 rows may omit evidence.\n",
+      "source": "brute-force.md"
+    },
+    {
+      "id": "brute-force:2",
+      "text": "Triage\nFive or more failures followed by a success warrants review, but does not prove compromise. Consider password mistyping, service credentials, shared NAT, scheduled automation and legitimate retries. Check MFA, known device history, source reputation and account privileges if available. Explicitly mark these checks unknown if data is absent.\n",
+      "source": "brute-force.md"
+    },
+    {
+      "id": "password-spray:1",
+      "text": "Investigation\nCompare the number of distinct target accounts and failure/success chronology. Shared proxies and NAT can produce similar patterns. Source IP alone is not attribution. Record missing host, MFA and identity-provider context as unknown.\n",
+      "source": "password-spray.md"
+    }
+  ],
+  "limitations": [],
+  "containment_executed": false
+}

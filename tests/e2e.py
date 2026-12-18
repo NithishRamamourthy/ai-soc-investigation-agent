@@ -8,7 +8,7 @@ import httpx
 
 def main():
     started = datetime.now(timezone.utc)
-    with httpx.Client(base_url='http://localhost:8080', headers={
+    with httpx.Client(base_url=os.getenv('AGENT_URL', 'http://localhost:8080'), headers={
             'X-API-Key': os.environ['AGENT_API_KEY']}, timeout=120) as client:
         readiness = client.get('/api/readiness')
         readiness.raise_for_status()
@@ -26,6 +26,8 @@ def main():
         fixture = next((c for c in candidates if c['alert']['user'] == 'alex'
                         and c['alert']['src_ip'] == '203.0.113.42'), None)
         assert fixture, 'Expected synthetic fixture alert for alex / 203.0.113.42'
+        assert any(c['alert'].get('skill') == 'password-spray' and c['alert']['src_ip'] == '198.51.100.7'
+                   for c in candidates), 'Expected synthetic password-spray alert for 198.51.100.7'
         # A fresh bounded window avoids reusing a report from a prior smoke run.
         payload = {**fixture['alert'], 'end': int(time.time()) + 1}
         created = client.post('/api/cases', json=payload)
