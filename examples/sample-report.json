@@ -116,6 +116,12 @@
     "rejected_findings": [],
     "summary_flags": []
   },
+  "claim_checks": {
+    "rejected_findings": [],
+    "removed_items": [],
+    "summary_flags": [],
+    "withheld_summary": null
+  },
   "evidence": [
     {
       "_time": "2026-12-18T03:50:00.000+00:00",

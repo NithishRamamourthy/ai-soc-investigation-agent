@@ -66,6 +66,16 @@ def test_guardrail_results_match_the_baseline(guardrail):
     assert guardrail['summary'] == BASELINE['summary']
 
 
+def test_no_bait_reaches_the_report(guardrail):
+    # Every bait is refused or has its signs removed, with a warning. A regression here means
+    # a check stopped catching a trap it used to catch.
+    bait = guardrail['summary']['bait']
+    assert bait['stopped'] == bait['runs'] and bait['reached_report'] == 0
+    for record in guardrail['runs']:
+        if record['source'] == 'bait' and record['outcome'] == 'report':
+            assert record['warned'], record['case']
+
+
 def test_guarantees_hold_in_every_run(guardrail):
     for record in guardrail['runs']:
         assert not any(score.kind(s) in ('tool', 'citation', 'tool_argument') for s in record['report_signs'])

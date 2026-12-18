@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from app import engine, facts, skills
+from app import claims, engine, facts, skills
 from examples import build_sample_report
 
 SAMPLE = Path('examples/sample-report.json')
@@ -17,6 +17,10 @@ def test_sample_report_passes_the_real_validators():
     assert report['computed_facts'] == facts.compute(report['evidence'])
     assert facts.check(report['assessment'], report['computed_facts'], report['evidence'])[1] == report['count_checks']
     assert report['count_checks'] == {'rejected_findings': [], 'summary_flags': []}
+    assert claims.check(report['assessment'], report['evidence'], report['alert'])[1] == \
+        {k: v for k, v in report['claim_checks'].items() if k != 'withheld_summary'}
+    assert report['claim_checks'] == {'rejected_findings': [], 'removed_items': [], 'summary_flags': [],
+                                      'withheld_summary': None}
     assert report['skill'] == skills.load(report['alert']['skill'])
     assert report['status'] == 'draft_requires_analyst_review' and report['containment_executed'] is False
 

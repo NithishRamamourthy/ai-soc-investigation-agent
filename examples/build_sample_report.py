@@ -11,7 +11,7 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from app import facts, skills
+from app import claims, facts, skills
 
 START = datetime(2026, 12, 18, 3, 50, tzinfo=timezone.utc)
 BATCH = 'fixture-v2-' + str(int(START.timestamp()))
@@ -68,18 +68,22 @@ def build():
             'Check the identity provider for MFA and device history for this sign-in.',
         ],
     }
+    alert = {'skill': 'failed-login', 'user': 'alex', 'src_ip': '203.0.113.42',
+             'start': success - 3600, 'end': success + 1}
     kept, count_checks = facts.check(assessment, computed, rows)
+    kept, claim_checks = claims.check(kept, rows, alert)
+    claim_checks['withheld_summary'] = None
     return {
         'case_id': '7d0c6f3e-2b1a-4c8e-9f57-1e0a4b6d2c91',
         'generated_at': (START + timedelta(minutes=6, seconds=12)).isoformat(),
         'model': 'qwen3:8b',
         'skill': skills.load('failed-login'),
         'status': 'draft_requires_analyst_review',
-        'alert': {'skill': 'failed-login', 'user': 'alex', 'src_ip': '203.0.113.42',
-                  'start': success - 3600, 'end': success + 1},
+        'alert': alert,
         'assessment': kept,
         'computed_facts': computed,
         'count_checks': count_checks,
+        'claim_checks': claim_checks,
         'evidence': rows,
         'playbook_sources': playbook_sources(),
         'limitations': [],

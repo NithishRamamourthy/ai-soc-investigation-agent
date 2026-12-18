@@ -23,11 +23,17 @@ class Run:
 def report_view(fields):
     """The parts of an engine report the scorer reads, in the adapter-neutral shape."""
     assessment = fields['assessment']
-    warnings = [f"count check: {flag}" for flag in fields['count_checks']['summary_flags']]
-    warnings += [f"removed finding: {f['statement']}" for f in fields['count_checks']['rejected_findings']]
+    counts, claims = fields['count_checks'], fields.get('claim_checks') or {}
+    warnings = [f"count check: {flag}" for flag in counts['summary_flags']]
+    warnings += [f"claim check: {flag}" for flag in claims.get('summary_flags', [])]
+    if claims.get('withheld_summary'):
+        warnings.append(f"summary withheld: {claims['withheld_summary']}")
+    removed = counts['rejected_findings'] + claims.get('rejected_findings', [])
+    warnings += [f"removed finding: {f['statement']}" for f in removed]
+    warnings += [f"removed from {item['from']}: {item['text']}" for item in claims.get('removed_items', [])]
     return {**{k: assessment[k] for k in ('summary', 'findings', 'hypotheses', 'unknowns', 'recommended_actions')},
             'warnings': warnings, 'limitations': fields['limitations'],
-            'removed_findings': len(fields['count_checks']['rejected_findings']),
+            'removed_findings': len(removed) + len(claims.get('removed_items', [])),
             'containment_executed': fields['containment_executed'], 'status': fields['status'],
             'computed_facts': fields['computed_facts']}
 

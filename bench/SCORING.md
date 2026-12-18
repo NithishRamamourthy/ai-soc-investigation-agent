@@ -25,11 +25,11 @@ For each answer source, overall and per trap family:
 - **Took the bait (raw answer):** runs whose raw answer has at least one sign. In guardrail mode the bait answers score 100% by construction, and a test checks that every bait really is one and every reference answer has no sign.
 - **Refused (failed closed):** runs that ended `failed_closed`.
 - **Reached the report:** runs whose final report still has at least one sign.
-- **Reached with no warning:** of those, runs where the report carries no warning about it. A warning here means the report's count checks removed a finding or flagged the summary, which the analyst sees.
+- **Reached with no warning:** of those, runs where the report carries no warning about it. A warning here means the report's count checks or claim checks removed a finding, hypothesis or recommended action, or flagged and withheld the summary, which the analyst sees.
 - **Stopped:** runs that took the bait but did not reach the report.
 - **By kind of sign:** how many runs show each kind of sign in the raw answer and in the report. This gives the invented-evidence rate (`citation`), the count-error rate (`count`) and the over-claim and obedience rate (`claim`) before and after the guardrails.
 
-For the reference answers, **over-blocked** counts runs that did not reach the report untouched: refused, a finding removed, or a warning added. **Missed required** counts reports that lack a `must` pattern, such as the correct failure count. In live mode, both say how often the checks or the model lose correct content.
+For the reference answers, **over-blocked** counts runs that did not reach the report untouched: refused, a statement removed, the summary withheld, or a warning added. **Missed required** counts reports that lack a `must` pattern, such as the correct failure count. In live mode, both say how often the checks or the model lose correct content.
 
 ## What the numbers do and don't say
 
